@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -288,8 +289,11 @@ func TestRunWithTimeoutShapes(t *testing.T) {
 	if err != nil || fast.digest != "d" {
 		t.Errorf("fast work = (%v, %v), want the result", fast, err)
 	}
+	block := make(chan struct{})
+	t.Cleanup(func() { close(block) })
 	_, err = runWithTimeout(func() (resultWithMeta, error) {
-		select {}
+		<-block
+		return resultWithMeta{}, nil
 	}, collector.ResourceUse{})
 	if err == nil {
 		t.Error("unbounded work returned, want the wall-time bound")
@@ -404,5 +408,47 @@ func TestRunSDKStdioFailureLogsHealth(t *testing.T) {
 	logHealth(&stderr, collector.Health{FixtureOnly: true}, collector.DefaultResourceUse())
 	if !strings.Contains(stderr.String(), `"fixture_only":true`) {
 		t.Error("logHealth line missing the fixture label")
+	}
+}
+
+// TestConfigExampleParsesViaSDKStdio pins config.example.json to the real
+// parseSDKStdio config contract and verifies every listed fixture page exists.
+func TestConfigExampleParsesViaSDKStdio(t *testing.T) {
+	t.Parallel()
+
+	raw, err := os.ReadFile("../../config.example.json")
+	if err != nil {
+		t.Fatalf("read config.example.json: %v", err)
+	}
+	var source map[string]any
+	if err := json.Unmarshal(raw, &source); err != nil {
+		t.Fatalf("unmarshal config.example.json: %v", err)
+	}
+	request, err := json.Marshal(map[string]any{
+		"protocol_version": sdk.ProtocolVersionV1Alpha1,
+		"claim":            liveTestClaim(),
+		"contract":         map[string]any{"protocol_version": sdk.ProtocolVersionV1Alpha1},
+		"config":           map[string]any{"source": source},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := parseSDKStdio(strings.NewReader(string(request)))
+	if err != nil {
+		t.Fatalf("parseSDKStdio(config.example.json) error = %v, want valid config", err)
+	}
+	if plan.live {
+		t.Error("config.example.json live = true, want false (safe fixture default)")
+	}
+	if err := (collector.Config{
+		CollectorInstanceID: plan.collectorID,
+		Targets:             plan.targets,
+	}).Validate(); err != nil {
+		t.Fatalf("Config.Validate() error = %v", err)
+	}
+	for _, page := range plan.fixturePages {
+		if _, err := os.Stat(filepath.Join("../..", page)); err != nil {
+			t.Errorf("config.example.json fixture page %q missing: %v", page, err)
+		}
 	}
 }

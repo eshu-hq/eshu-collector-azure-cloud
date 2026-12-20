@@ -74,13 +74,14 @@ jobs:
               - 'manifest.yaml'
             fixtures:
               # Every entry is test-consumed (grep-proven): testdata/** pages
-              # are read by collector_test.go, pages_test.go,
-              # conformance_test.go, lanes_test.go,
+              # are read by collector_test.go, collector_coverage_test.go,
+              # pages_test.go, conformance_test.go, lanes_test.go,
               # cmd/collector/main_test.go, and
               # cmd/collector/stdio_live_test.go; **/*.json covers the
-              # testdata pages plus grant.example.json, which grant_test.go
-              # reads. Each future entry MUST be test-consumed (grep-proven)
-              # before it is relied on.
+              # testdata pages plus grant.example.json (grant_test.go) and
+              # config.example.json (cmd/collector/local_stdio_coverage_test.go). Each
+              # future entry MUST be test-consumed (grep-proven) before it is
+              # relied on.
               - '**/testdata/**'
               - '**/*.json'
             shell:

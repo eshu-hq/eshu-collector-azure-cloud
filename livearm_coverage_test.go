@@ -5,7 +5,6 @@ package collector
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -56,15 +55,6 @@ func TestLiveARMFallbackPropertiesMapShapes(t *testing.T) {
 	}
 	if _, err := liveARMFallbackPropertiesMap(func() {}); err == nil {
 		t.Error("unmarshalable properties marshaled, want the marshal gate")
-	}
-	// A value whose JSON is valid but not an object decodes to nothing usable.
-	raw, err := json.Marshal("just-a-string")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var decoded map[string]any
-	if err := json.Unmarshal(raw, &decoded); err == nil {
-		t.Error("scalar JSON decoded into an object, want the object gate")
 	}
 }
 

@@ -4,7 +4,7 @@
 // Contract test for the thin reusable caller in .github/workflows/ci.yml
 // (issue #4): the lane bodies live in the pinned eshu-hq/.github reusable,
 // so this file pins the caller-side wiring that must not drift — the exact
-// reusable SHA, the required ci-complete context, the zero floor #2 owns,
+// reusable SHA, the required ci-complete context, the coverage floor #2 owns,
 // and the filter-only image gate #3 owns.
 package collector
 
