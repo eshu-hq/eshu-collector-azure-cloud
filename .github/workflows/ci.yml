@@ -12,8 +12,9 @@ name: ci
 # the v2 merge commit the selftest callers proved green, never the tag.
 #
 # Coverage notes: the ported collector holds real coverable statements, so
-# coverage-floor is ratcheted from 0 to the measured 76 (#2) and may only
-# rise toward 90 from here; never lower it or delete assertions to move it.
+# coverage-floor ratcheted from 0 to the measured 76 and now to 90 (#2) and
+# may only rise toward 100 from here; never lower it or delete assertions
+# to move it.
 #
 # Image note: the Dockerfile builds the actual collector, so run-image follows
 # the image filter and the lane runs a real build (no push) through the
@@ -67,11 +68,19 @@ jobs:
               - '**/*.go'
               - 'go.mod'
               - 'go.sum'
+              # manifest.yaml is Go-consumed: go:embed in manifest.go:15 and
+              # read by conformance_test.go:36, so a manifest change runs the
+              # Go lanes exactly like a source change.
+              - 'manifest.yaml'
             fixtures:
-              # No testdata, JSON, or embedded config exists yet; these
-              # entries activate as those files land. Each entry MUST be
-              # test-consumed (grep-proven) before it is relied on — #2
-              # owns that proof when the first fixture lands.
+              # Every entry is test-consumed (grep-proven): testdata/** pages
+              # are read by collector_test.go, pages_test.go,
+              # conformance_test.go, lanes_test.go,
+              # cmd/collector/main_test.go, and
+              # cmd/collector/stdio_live_test.go; **/*.json covers the
+              # testdata pages plus grant.example.json, which grant_test.go
+              # reads. Each future entry MUST be test-consumed (grep-proven)
+              # before it is relied on.
               - '**/testdata/**'
               - '**/*.json'
             shell:
@@ -102,6 +111,7 @@ jobs:
               - '!.golangci.yml'
               - '!**/testdata/**'
               - '!**/*.json'
+              - '!manifest.yaml'
               - '!**/*.sh'
               - '!Dockerfile'
               - '!cmd/**'
@@ -116,7 +126,7 @@ jobs:
     with:
       module: azure-cloud
       go-version-file: go.mod
-      coverage-floor: 76
+      coverage-floor: 90
       # Pin every tool the retired lanes pinned. Reusable defaults float
       # across tags, and this move must neither downgrade nor silently
       # upgrade a scanner. (gosec stays at v2.30.0, newer than the default;
@@ -139,8 +149,9 @@ jobs:
       run-boundary: false
       run-govulncheck: ${{ github.event_name != 'pull_request' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.workflow == 'true' }}
       run-gosec: ${{ github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.workflow == 'true' }}
-      # Preserve advisory-always: the inline lane never failed on findings
-      # (triage in the open), and there is no code to scan yet.
+      # Preserve advisory-always per epic #1's advisory-until-measured rule:
+      # gosec findings stay triage-in-the-open on PRs and fail red only on
+      # the scheduled sweep, now that this repo ships real code to scan.
       gosec-fail-on-findings: false
       run-actionlint: ${{ github.event_name != 'pull_request' || needs.changes.outputs.workflow == 'true' }}
 

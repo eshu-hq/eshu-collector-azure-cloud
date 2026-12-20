@@ -36,6 +36,6 @@ per-scan filing waits on the upstream hook (eshu-hq/.github#10).
 ## Coverage floor
 
 The `race` job fails below `COVERAGE_FLOOR` in `ci.yml`. The floor holds the
-measured #2 baseline (76) and may only rise toward the 90% target from here.
-Never lower it, exclude packages silently, or delete assertions to move the
-number; raise it only with real coverable code.
+measured #2 baseline (90) and may only rise from here. Never lower it,
+exclude packages silently, or delete assertions to move the number; raise
+it only with real coverable code.

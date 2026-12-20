@@ -73,13 +73,28 @@ func TestCallerPinsToolVersions(t *testing.T) {
 }
 
 // TestCallerFloorRatchetsFromMeasuredBaseline keeps the ratchet honest: #2
-// measured the first real baseline at 76 and the floor moved with it. It may
-// only rise from here; lowering it or deleting assertions to move the number
-// turns this red.
+// measured the first real baseline at 76 and raised the floor to 90 with
+// real coverable statements. It may only rise from here; lowering it or
+// deleting assertions to move the number turns this red.
 func TestCallerFloorRatchetsFromMeasuredBaseline(t *testing.T) {
 	t.Parallel()
-	if text := readCIYAML(t); !strings.Contains(text, "coverage-floor: 76") {
-		t.Error("ci.yml lacks `coverage-floor: 76`: the floor must hold the measured #2 baseline")
+	if text := readCIYAML(t); !strings.Contains(text, "coverage-floor: 90") {
+		t.Error("ci.yml lacks `coverage-floor: 90`: the floor must hold the measured #2 baseline")
+	}
+}
+
+// TestCallerClassifiesManifestWithGoSources keeps the manifest in the `go`
+// filter: manifest.yaml is go:embed-consumed by the binary (manifest.go:15)
+// and read by conformance_test.go:36, so a manifest change must run the Go
+// lanes exactly like a source change. The `misc` catch-all negates it back
+// out so narrow lane shapes keep working.
+func TestCallerClassifiesManifestWithGoSources(t *testing.T) {
+	t.Parallel()
+	text := readCIYAML(t)
+	for _, want := range []string{"\n              - 'manifest.yaml'\n", "\n              - '!manifest.yaml'\n"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("ci.yml lacks %q: manifest.yaml must ride the go filter with a misc negation", strings.TrimSpace(want))
+		}
 	}
 }
 
