@@ -21,7 +21,7 @@ import (
 // and recorded in the handoff.
 const (
 	pinnedCollectorVersion  = "v0.2.0-rc.4"
-	pinnedFactschemaVersion = "v0.1.0-rc.19"
+	pinnedFactschemaVersion = "v0.1.0-rc.27"
 )
 
 // TestPinnedContractVersions proves the module pins the exact immutable SDK
