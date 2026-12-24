@@ -129,5 +129,6 @@ Run `make ci` to check a change the way CI does.
 ## Contributing, security, and license
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a change.
-There's no `SECURITY.md` and no `LICENSE` file in this repo.
-Source files carry `SPDX-License-Identifier: MIT` headers.
+The license is MIT; see [LICENSE](LICENSE).
+Source files also carry `SPDX-License-Identifier: MIT` headers.
+Report security problems privately through [GitHub Private Vulnerability Reporting](https://github.com/eshu-hq/eshu/security/advisories/new); see the [organization security policy](https://github.com/eshu-hq/.github/blob/main/SECURITY.md). Do not open a public issue for a vulnerability.
