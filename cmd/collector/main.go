@@ -33,6 +33,7 @@ import (
 	"time"
 
 	collector "github.com/eshu-hq/eshu-collector-azure-cloud"
+	"github.com/eshu-hq/eshu-sdk/collector/stdio"
 )
 
 func main() {
@@ -110,7 +111,7 @@ func run(args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer) err
 	}
 	monitor.ObserveCounts(result.factCount, result.warningCount)
 	if err != nil {
-		monitor.ObserveFailure(firstLine(err.Error()))
+		monitor.ObserveFailure(stdio.FirstLine(err.Error()))
 		health, resource := monitor.Snapshot()
 		logHealth(stderr, health, resource)
 		return err
@@ -137,13 +138,6 @@ func logHealth(stderr io.Writer, health collector.Health, resource collector.Res
 		return
 	}
 	_, _ = fmt.Fprintf(stderr, "collector health: %s\n", line)
-}
-
-func firstLine(message string) string {
-	if i := strings.IndexByte(message, '\n'); i >= 0 {
-		return message[:i]
-	}
-	return message
 }
 
 func splitPages(raw string) []string {

@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	sdkidentity "github.com/eshu-hq/eshu-sdk/factschema/identity"
+
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/arm"
 )
@@ -163,8 +165,8 @@ func TestStableIDPanicsOnUnmarshalableIdentity(t *testing.T) {
 
 	defer func() {
 		if recover() == nil {
-			t.Error("stableID accepted an unmarshalable identity, want the fail-closed panic")
+			t.Error("identity.StableID accepted an unmarshalable identity, want the fail-closed panic")
 		}
 	}()
-	_ = stableID("t", map[string]any{"fn": func() {}})
+	_ = sdkidentity.StableID("t", map[string]any{"fn": func() {}})
 }

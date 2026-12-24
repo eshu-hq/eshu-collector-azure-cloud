@@ -13,6 +13,7 @@ import (
 	"github.com/eshu-hq/eshu-sdk/collector/marker"
 	"github.com/eshu-hq/eshu-sdk/factschema"
 	azurev1 "github.com/eshu-hq/eshu-sdk/factschema/azure/v1"
+	sdkidentity "github.com/eshu-hq/eshu-sdk/factschema/identity"
 )
 
 // Azure resource change types classify one Resource Graph change record. They
@@ -97,7 +98,7 @@ func NewResourceChangeEnvelope(observation ResourceChangeObservation, key marker
 	}
 	changedPaths, truncated := boundedChangedPropertyPaths(observation.ChangedPropertyPaths)
 
-	stableKey := stableID(factschema.FactKindAzureResourceChange, map[string]any{
+	stableKey := sdkidentity.StableID(factschema.FactKindAzureResourceChange, map[string]any{
 		"normalized_id": identity.Normalized,
 		"change_type":   changeType,
 		"change_time":   observation.ChangeTime.UTC().Format(time.RFC3339Nano),

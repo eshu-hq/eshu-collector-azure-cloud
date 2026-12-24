@@ -311,23 +311,6 @@ func TestPayloadNumberBounds(t *testing.T) {
 	}
 }
 
-func TestNormalizeStableValueShapes(t *testing.T) {
-	t.Parallel()
-
-	at := time.Date(2026, time.June, 9, 12, 0, 0, 0, time.UTC)
-	if got, _ := normalizeStableValue(at).(string); got != "2026-06-09T12:00:00Z" {
-		t.Errorf("time normalization = %v", got)
-	}
-	nested := map[string]any{"when": at, "list": []any{at, "x"}, "names": []string{"b", "a"}}
-	first := stableID("t", nested)
-	if second := stableID("t", nested); first != second {
-		t.Error("stableID drifted on identical input")
-	}
-	if first == stableID("t", map[string]any{"other": true}) {
-		t.Error("stableID collided across identities")
-	}
-}
-
 func TestFixtureProviderResourceChangesGuards(t *testing.T) {
 	t.Parallel()
 

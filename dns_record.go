@@ -13,6 +13,7 @@ import (
 	"github.com/eshu-hq/eshu-sdk/collector/marker"
 	"github.com/eshu-hq/eshu-sdk/factschema"
 	azurev1 "github.com/eshu-hq/eshu-sdk/factschema/azure/v1"
+	sdkidentity "github.com/eshu-hq/eshu-sdk/factschema/identity"
 )
 
 // maxDNSRecordTargets bounds the number of fingerprinted targets carried on one
@@ -48,7 +49,7 @@ type DNSRecordObservation struct {
 // record. The record name and every target are fingerprinted with the redaction
 // key so no DNS name text reaches durable facts; the record type and TTL stay
 // as bounded evidence. The stable fact key is derived from the zone identity,
-// record type, and raw record name (hashed by stableID, never exposed), so it
+// record type, and raw record name (hashed by identity.StableID, never exposed), so it
 // is independent of the redaction key.
 //
 // It fails closed on a missing zone, a missing record type, a missing record
@@ -79,7 +80,7 @@ func NewDNSRecordEnvelope(observation DNSRecordObservation, key marker.Key) (sdk
 	}
 	targets, targetsTruncated := fingerprintDNSTargets(observation.Targets, recordType, key)
 
-	stableKey := stableID(factschema.FactKindAzureDNSRecord, map[string]any{
+	stableKey := sdkidentity.StableID(factschema.FactKindAzureDNSRecord, map[string]any{
 		"zone_normalized_id": zone.Normalized,
 		"record_type":        recordType,
 		"record_name":        recordName,

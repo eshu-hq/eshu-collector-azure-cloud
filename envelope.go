@@ -12,6 +12,7 @@ import (
 	"github.com/eshu-hq/eshu-sdk/collector/marker"
 	"github.com/eshu-hq/eshu-sdk/factschema"
 	azurev1 "github.com/eshu-hq/eshu-sdk/factschema/azure/v1"
+	sdkidentity "github.com/eshu-hq/eshu-sdk/factschema/identity"
 )
 
 // Azure fact schema versions. Every Azure fact kind ships its first schema;
@@ -66,7 +67,7 @@ func NewResourceEnvelope(observation ResourceObservation) (sdk.Fact, error) {
 		identity = parsed
 	}
 
-	stableKey := stableID(factschema.FactKindAzureCloudResource, map[string]any{
+	stableKey := sdkidentity.StableID(factschema.FactKindAzureCloudResource, map[string]any{
 		"normalized_id": identity.Normalized,
 		"resource_type": identity.ResourceType,
 		"source_lane":   observation.Boundary.SourceLane,
@@ -170,7 +171,7 @@ func NewTagObservationEnvelope(observation ResourceObservation, key marker.Key) 
 		return sdk.Fact{}, fmt.Errorf("azure tag observation requires at least one tag")
 	}
 
-	stableKey := stableID(factschema.FactKindAzureTagObservation, map[string]any{
+	stableKey := sdkidentity.StableID(factschema.FactKindAzureTagObservation, map[string]any{
 		"normalized_id": identity.Normalized,
 		"resource_type": identity.ResourceType,
 		"source_lane":   observation.Boundary.SourceLane,
@@ -234,7 +235,7 @@ func NewWarningEnvelope(observation WarningObservation) (sdk.Fact, error) {
 		outcome = OutcomePartial
 	}
 
-	stableKey := stableID(factschema.FactKindAzureCollectionWarning, map[string]any{
+	stableKey := sdkidentity.StableID(factschema.FactKindAzureCollectionWarning, map[string]any{
 		"generation_id":   observation.Boundary.GenerationID,
 		"resource_family": observation.Boundary.ResourceTypeFamily,
 		"scope_id":        observation.Boundary.ScopeID,

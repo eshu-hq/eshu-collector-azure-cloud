@@ -5,10 +5,14 @@ package collector
 
 import (
 	"testing"
+	"time"
+
+	sdkidentity "github.com/eshu-hq/eshu-sdk/factschema/identity"
 )
 
-// TestStableIDMatchesInTreeGoldens proves the satellite's stable-id encoding
-// is byte-identical to the shared Eshu derivation: the same (factType,
+// TestStableIDMatchesInTreeGoldens proves the shared SDK stable-id encoding
+// (eshu-sdk/factschema/identity.StableID, which replaced this satellite's
+// copy) is byte-identical to the shared Eshu derivation: the same (factType,
 // identity) inputs as the in-tree oracle produce the same ids. Stable keys are
 // the convergence contract for idempotent re-emission, so this parity is
 // load-bearing, not cosmetic.
@@ -51,9 +55,25 @@ func TestStableIDMatchesInTreeGoldens(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			if got := stableID(test.factType, test.identity); got != test.want {
-				t.Fatalf("stableID(%q, ...) = %q, want in-tree golden %q", test.factType, got, test.want)
+			if got := sdkidentity.StableID(test.factType, test.identity); got != test.want {
+				t.Fatalf("identity.StableID(%q, ...) = %q, want in-tree golden %q", test.factType, got, test.want)
 			}
 		})
+	}
+}
+
+// TestStableIDNormalizesShapes pins the normalization the satellite's stable
+// keys depend on: times fold to UTC RFC3339Nano, and []string equals []any.
+func TestStableIDNormalizesShapes(t *testing.T) {
+	t.Parallel()
+
+	at := time.Date(2026, time.June, 9, 12, 0, 0, 0, time.FixedZone("x", 3600))
+	got := sdkidentity.StableID("t", map[string]any{"when": at, "list": []any{at, "x"}, "names": []string{"b", "a"}})
+	want := sdkidentity.StableID("t", map[string]any{"when": "2026-06-09T11:00:00Z", "list": []any{"2026-06-09T11:00:00Z", "x"}, "names": []any{"b", "a"}})
+	if got != want {
+		t.Fatalf("StableID did not normalize time and string-slice shapes: %q != %q", got, want)
+	}
+	if got == sdkidentity.StableID("t", map[string]any{"other": true}) {
+		t.Fatal("StableID collided across identities")
 	}
 }
