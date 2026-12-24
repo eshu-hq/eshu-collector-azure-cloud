@@ -30,17 +30,52 @@ That `source_lane` note comes straight from the stdio runner:
 other than `resource_graph` or `resource_changes` for fixture
 pages, so an `arm_fallback` target never gets served from fixtures.
 
-Local flags mirror the limits: `--max-records`,
-`--max-payload-bytes`, and `--claim-timeout-seconds`.
-Zero selects the default; negative values fail.
+## Local flags
 
-Try the fixture proof locally, no Azure account needed:
+Local (non-host) runs take the flags defined in
+`cmd/collector/main.go`. There are no environment-variable
+equivalents for any of them.
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--pages` | `testdata/resources_page1.json,testdata/resources_page2.json` | Comma-separated fixture page paths |
+| `--targets` | The parity fixture target | JSON array of bounded Azure scope shards |
+| `--collector-instance-id` | `azure-instance-1` | Collector instance that owns target policy |
+| `--generation-id` | Derived per sweep | Durable generation id |
+| `--redaction-key-file` | Empty (keyless) | Path to the read-only redaction key material file |
+| `--live` | `false` | Opt in to the live provider seam (local mode still fails closed; live runs go through `--sdk-stdio`) |
+| `--max-records` | `0` (default bound) | Max records per claim |
+| `--max-payload-bytes` | `0` (default bound) | Max payload bytes per fact |
+| `--claim-timeout-seconds` | `0` (default bound) | Claim timeout in seconds |
+| `--sdk-stdio` | `false` | Read one collector SDK host request from stdin |
+
+Zero limit flags select the default; negative values fail.
+
+Try the fixture proof locally, no Azure account needed. Create a
+throwaway redaction key file first — any non-blank file works,
+while a path that does not exist fails the run so the collector
+never runs keyless by accident:
 
 ```bash
+KEY_FILE="$(mktemp)"
+head -c 32 /dev/urandom > "$KEY_FILE"
 go run ./cmd/collector \
-  --redaction-key-file /path/to/key \
+  --redaction-key-file "$KEY_FILE" \
   --generation-id generation-fixture-1
 ```
+
+In production, mount a stable secret read-only at that path and
+never commit it. Omitting the flag also works, but emits resource
+facts only (no tag, identity, DNS, or image facts).
+
+## Environment variables
+
+The collector binary itself reads no environment variables (no
+`os.Getenv` in this module). In live mode only, the Azure SDK
+credential chain behind `azidentity.NewDefaultAzureCredential`
+reads the variables listed in the repo
+[README](../../README.md#environment-variables) when the matching
+credential type is used. Fixture mode reads none of them.
 
 ## Credentials and least privilege
 
@@ -50,9 +85,13 @@ the ambient workload identity (the identity of the running
 workload) and fails closed otherwise. Credential names and values
 are never read from fixture config into facts and never logged.
 
-This repo doesn't name a specific Azure role or policy, so grant
-the named credential only the read access the claimed scope needs
-and stop there. Don't copy a role recommendation from another repo.
+Grant that identity the built-in Azure **Reader** role at the
+claimed scope, or the custom collector role, exactly as written
+in [Azure read-only permissions](azure-readonly-permissions.md).
+That page maps each permission to the Azure call in this repo
+that needs it (a Resource Graph `Resources` query, and nothing
+else in the shipped binary). No data-plane permission is
+required; do not grant one.
 
 ## Claim budget
 

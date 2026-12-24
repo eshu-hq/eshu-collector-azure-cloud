@@ -22,9 +22,10 @@ reported changes.
 
 - Don't use it as a live Azure browser or reporting tool.
   It returns facts to the Eshu host; it has no user interface.
-- Don't expect proven live Azure reads yet.
-  Live transport ships behind an explicit opt-in, no tenant-backed
-  proof exists yet, and the zero-value live factory fails closed.
+- Don't expect a live Azure read without opting in. Live
+  transport needs the explicit `live` opt-in plus an ambient
+  read-only credential, and it fails closed when either is
+  missing.
 - Don't use it for non-Azure clouds or for Azure data-plane
   contents (object data, secrets, or record payloads).
 
