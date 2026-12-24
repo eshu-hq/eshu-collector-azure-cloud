@@ -63,7 +63,9 @@ missing or blank file at a path you pass fails the run on
 purpose, so the collector never runs keyless by accident. In
 production, mount a stable secret read-only and never commit it.
 Omitting `--redaction-key-file` also works, but then only
-resource facts (and any warnings) are emitted. See
+resource and `managed_by` relationship facts (and any warnings)
+are emitted; tag, identity, DNS, and image facts need a key,
+and the `resource_changes` lane fails without one. See
 [Getting started](docs/getting-started/README.md) for what
 happens next.
 

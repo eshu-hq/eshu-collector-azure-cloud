@@ -65,8 +65,10 @@ go run ./cmd/collector \
 ```
 
 In production, mount a stable secret read-only at that path and
-never commit it. Omitting the flag also works, but emits resource
-facts only (no tag, identity, DNS, or image facts).
+never commit it. Omitting the flag also works, but emits only
+resource and `managed_by` relationship facts (and any warnings)
+— no tag, identity, DNS, or image facts — and the
+`resource_changes` lane fails without a key.
 
 ## Environment variables
 

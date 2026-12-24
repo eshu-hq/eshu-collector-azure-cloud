@@ -24,12 +24,15 @@ That runs the fixture proof: no Azure account, no live call. One
 SDK result full of facts goes to stdout, and one health line goes
 to stderr. A few key-file details worth knowing:
 
-- Passing a path that does not exist, or an empty file, fails
-  the run on purpose (`read redaction key file: ...`), so the
-  collector never runs keyless when a key was intended.
+- Passing a path that does not exist fails the run on purpose
+  (`read redaction key file: ...`), and an empty or
+  whitespace-only file fails with `redaction key: redaction key
+  material must not be blank`, so the collector never runs
+  keyless when a key was intended.
 - Omitting `--redaction-key-file` is allowed; the run then emits
-  resource facts only, without tag, identity, DNS, or image
-  facts.
+  resource and `managed_by` relationship facts (and any
+  warnings) only, without tag, identity, DNS, or image facts.
+  The `resource_changes` lane needs a key and fails without one.
 - In production, mount a stable secret read-only at that path.
   Keep it stable across runs so fingerprints stay comparable,
   and never commit it.

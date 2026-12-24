@@ -111,6 +111,8 @@ never holds a secret value. In live mode the binary resolves that
 name through `azidentity.NewDefaultAzureCredential` in
 `cmd/collector/live.go` (managed identity, workload identity
 federation, or an environment service principal) and fails closed
-when no ambient identity is available. See the environment table
-in [Configuration](configuration.md) for the variables that chain
-reads.
+when no ambient identity is available. See
+[Environment variables](../../README.md#environment-variables)
+(also linked from
+[Configuration](configuration.md#environment-variables)) for the
+variables that chain reads.
