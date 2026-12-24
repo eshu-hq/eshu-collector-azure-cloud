@@ -37,10 +37,17 @@ Zero selects the default; negative values fail.
 Try the fixture proof locally, no Azure account needed:
 
 ```bash
+KEY_FILE="$(mktemp /tmp/eshu-azure-redaction.XXXXXX.key)"
+openssl rand -hex 32 > "$KEY_FILE"
 go run ./cmd/collector \
-  --redaction-key-file /path/to/key \
+  --redaction-key-file "$KEY_FILE" \
   --generation-id generation-fixture-1
 ```
+
+`--redaction-key-file` is optional (empty default). Omit it and
+the run still succeeds without tag, identity, DNS, or image facts.
+`marker.NewKey` rejects only blank material, so any non-blank file
+works; a configured-but-missing or blank file is a hard error.
 
 ## Credentials and least privilege
 
@@ -50,9 +57,78 @@ the ambient workload identity (the identity of the running
 workload) and fails closed otherwise. Credential names and values
 are never read from fixture config into facts and never logged.
 
-This repo doesn't name a specific Azure role or policy, so grant
-the named credential only the read access the claimed scope needs
-and stop there. Don't copy a role recommendation from another repo.
+Grant the identity behind `credential_ref` read-only access at
+exactly the claimed scope (subscription, management group, or
+tenant). The built-in `Reader` role
+(`Microsoft.Authorization/roleDefinitions` built-in `acdd72a7-3385-48ef-bd42-f606fba81ae7`)
+at that scope is sufficient. For least privilege, prefer the
+custom role below: every action is a control-plane `read`, with
+empty `NotActions`, `DataActions`, and `NotDataActions`, so no
+data-plane or write access is granted.
+
+Live calls this collector actually makes, and the RBAC action
+each one needs:
+
+| Call in code | Azure endpoint | Required action |
+|---|---|---|
+| `AzureSDKResourceGraphClient.QueryResources` (`live_client.go`: `armresourcegraph.Client.Resources`) | `POST https://management.azure.com/providers/Microsoft.ResourceGraph/resources` | `Microsoft.ResourceGraph/resources/read` |
+| Scope resolution for subscription targets (`live.go` request builder) | Subscription scope on the same Resource Graph query | `Microsoft.Resources/subscriptions/read` |
+| Scope resolution for management-group / resource-group context | Resource group enumeration implied by Resource Graph results | `Microsoft.Resources/subscriptions/resourceGroups/read` |
+| Optional ARM fallback `AzureSDKARMFallbackClient.GetResource` (`livearm.go`: `armresources.Client.GetByID`) — only when an operator wires `LiveARMFallbackRules`; the shipped binary's live factory does not enable it | `GET https://management.azure.com/{resourceId}?api-version={rule}` | `{provider}/{resourceType}/read` for each allowlisted type (for example `Microsoft.Compute/virtualMachines/read`) |
+
+Resource Graph returns only resources the identity can already
+read at the query scope, so the per-type `read` actions for the
+resource families in the claimed scope must accompany
+`Microsoft.ResourceGraph/resources/read`. No `*/write`,
+`*/delete`, `*/action`, or data-plane action is ever called.
+
+Least-privilege custom role definition (assign at the claimed
+scope; extend the `Actions` list with one `*/read` entry per
+resource family the collector must see, or keep `Reader` if a
+broad read is acceptable):
+
+```json
+{
+  "Name": "Eshu Azure Collector Reader",
+  "Description": "Read-only Resource Graph and ARM read access for the Eshu Azure cloud collector.",
+  "Actions": [
+    "Microsoft.ResourceGraph/resources/read",
+    "Microsoft.Resources/subscriptions/read",
+    "Microsoft.Resources/subscriptions/resourceGroups/read",
+    "Microsoft.Resources/subscriptions/resourceGroups/resources/read"
+  ],
+  "NotActions": [],
+  "DataActions": [],
+  "NotDataActions": [],
+  "AssignableScopes": ["/subscriptions/{subscriptionId}"]
+}
+```
+
+Replace `AssignableScopes` with the management-group or tenant
+scope for those target kinds, and add the exact
+`Microsoft.<Provider>/<type>/read` actions for any ARM fallback
+rule an operator configures.
+
+## Environment variables
+
+The collector binary reads no environment variables directly
+(verified: no `os.Getenv`/`os.LookupEnv` in the command or library
+outside tests). Live mode resolves `credential_ref` by name through
+`azidentity.NewDefaultAzureCredential` in `cmd/collector/live.go`;
+the variables below are the ones that credential chain honors.
+Never place a secret value in collector config.
+
+| Variable | Required for | Notes |
+|---|---|---|
+| `AZURE_TENANT_ID` | Environment and workload identity credentials | Tenant ID for the service principal / federated identity |
+| `AZURE_CLIENT_ID` | Environment and workload identity credentials; optional selector for managed identity | Application (client) ID; with managed identity it selects a user-assigned identity |
+| `AZURE_CLIENT_SECRET` | Environment credential (secret variant) | Service-principal secret held by the workload environment, never in `config` |
+| `AZURE_CLIENT_CERTIFICATE_PATH` | Environment credential (certificate variant) | Filesystem path to the service-principal certificate |
+| `AZURE_FEDERATED_TOKEN_FILE` | Workload identity credential | Path to the projected service-account token file |
+| `AZURE_AUTHORITY_HOST` | Sovereign clouds only | Authority host override (for example `https://login.microsoftonline.us/`) |
+
+Without a resolvable ambient identity the live factory fails
+closed before any Azure call; fixture mode needs none of these.
 
 ## Claim budget
 

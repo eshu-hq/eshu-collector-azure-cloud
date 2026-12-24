@@ -1,8 +1,12 @@
 # eshu-collector-azure-cloud
 
-**Status: pre-release.** Eshu core still owns this data in
-production. This repo has no authority to publish facts on its own
-yet.
+Standalone Azure cloud collector for Eshu. It reads Azure
+resource data and emits versioned source facts through the
+`collector-sdk/v1alpha1` stdio contract; the Eshu host owns
+admission, identity, projection, and persistence. Fixture mode is
+the default and issues no live Azure call. Live reads remain
+opt-in via `live: true` (or `--live`) plus a host claim the
+collector authorizes before any adapter is built.
 
 In a nutshell: this collector reads Azure resource data and hands
 Eshu evidence about what exists in an Azure scope, how those
@@ -32,9 +36,9 @@ reported changes.
 
 - Don't use it as a live Azure browser or reporting tool.
   It returns facts to the Eshu host; it has no user interface.
-- Don't expect proven live Azure reads yet.
-  Live transport ships behind an explicit opt-in, no tenant-backed
-  proof exists yet, and the zero-value live factory fails closed.
+- Don't expect live Azure reads without opting in.
+  Live transport ships behind the explicit `live: true` opt-in,
+  and the zero-value live factory fails closed.
 - Don't use it for non-Azure clouds or for Azure data-plane
   contents (object data, secrets, or record payloads).
 
@@ -45,6 +49,36 @@ It starts the binary with `--sdk-stdio`, writes one
 `collector-sdk/v1alpha1` request to stdin, and reads one result
 from stdout. The host owns admission and storage; this binary
 never commits facts itself.
+
+## Quickstart (fixture proof, no Azure account)
+
+```bash
+KEY_FILE="$(mktemp /tmp/eshu-azure-redaction.XXXXXX.key)"
+openssl rand -hex 32 > "$KEY_FILE"
+go run ./cmd/collector --redaction-key-file "$KEY_FILE" --generation-id generation-fixture-1
+```
+
+`--redaction-key-file` is optional: omit it and the run still
+succeeds, but tag, identity, DNS, and image facts are not emitted.
+A configured-but-missing or blank key file fails the run. See
+[Getting started](docs/getting-started/README.md) and the
+[least-privilege permissions](docs/reference/configuration.md#credentials-and-least-privilege)
+section in Configuration.
+
+## Environment variables
+
+The collector binary reads no environment variables directly.
+Live authentication resolves through `azidentity.NewDefaultAzureCredential`
+(see [Configuration](docs/reference/configuration.md#environment-variables)).
+
+| Variable | Used by | Notes |
+|---|---|---|
+| `AZURE_TENANT_ID` | Environment / workload identity credential | Tenant for the service principal or federated identity |
+| `AZURE_CLIENT_ID` | Environment / workload / managed identity | Client (application) ID; for managed identity, selects a user-assigned identity when set |
+| `AZURE_CLIENT_SECRET` | Environment credential only | Service-principal secret; never put this in collector config (`credential_ref` is a name only) |
+| `AZURE_CLIENT_CERTIFICATE_PATH` | Environment credential only | Path to a PEM/PKCS12 certificate for the service principal |
+| `AZURE_FEDERATED_TOKEN_FILE` | Workload identity credential | Path to the projected federated token file |
+| `AZURE_AUTHORITY_HOST` | All `azidentity` credentials | Sovereign-cloud authority host when not using public Azure |
 
 ## Documentation
 
@@ -57,9 +91,6 @@ Start at the [docs index](docs/README.md). Shortcuts people use most:
 | [Facts](docs/reference/facts.md) | The fact kinds it emits, mirroring the manifest |
 | [Diagrams](docs/diagrams/README.md) | Every diagram, with captions and text versions |
 
-Older notes: [PORT_PLAN.md](PORT_PLAN.md) covers where the in-core
-source came from, and [NOT_PORTED.md](NOT_PORTED.md) lists what
-stays in Eshu core.
 
 ## Related repos
 

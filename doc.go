@@ -9,8 +9,7 @@
 // checked-in Resource Graph fixtures and issue no live Azure calls. Live
 // transport ships behind the explicit --live / "live": true opt-in plus a
 // host claim the satellite authorizes before any adapter is built; the
-// zero-value factory still fails closed, and tenant-backed proof stays
-// deferred until a tenant exists.
+// zero-value factory still fails closed.
 //
 // Core keeps admission, identity, projection, persistence, and recovery. This
 // module vendors no core-owned package: besides the published SDK contracts
