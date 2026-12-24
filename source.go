@@ -11,6 +11,7 @@ import (
 
 	sdk "github.com/eshu-hq/eshu-sdk/collector"
 	"github.com/eshu-hq/eshu-sdk/collector/marker"
+	sdkidentity "github.com/eshu-hq/eshu-sdk/factschema/identity"
 )
 
 // CollectedGeneration is one bounded Azure scope target's collected source
@@ -273,7 +274,7 @@ func (s *Source) generationID(scopeID string, observedAt time.Time) string {
 			return id
 		}
 	}
-	fingerprint := stableID("AzureCloudGeneration", map[string]any{
+	fingerprint := sdkidentity.StableID("AzureCloudGeneration", map[string]any{
 		"scope_id":    scopeID,
 		"observed_at": observedAt.UTC().Format(time.RFC3339Nano),
 	})

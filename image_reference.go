@@ -12,6 +12,7 @@ import (
 	"github.com/eshu-hq/eshu-sdk/collector/marker"
 	"github.com/eshu-hq/eshu-sdk/factschema"
 	azurev1 "github.com/eshu-hq/eshu-sdk/factschema/azure/v1"
+	sdkidentity "github.com/eshu-hq/eshu-sdk/factschema/identity"
 )
 
 // Image reference confidence classifies how strongly an image reference is
@@ -54,7 +55,7 @@ type ImageReferenceObservation struct {
 // `tag` otherwise, so a missing digest is explicit lower confidence rather than
 // a fabricated match. The container name is fingerprinted with the redaction
 // key. The stable fact key is derived from the owning resource identity and the
-// image reference/digest (hashed by stableID, never exposed).
+// image reference/digest (hashed by identity.StableID, never exposed).
 //
 // It fails closed on a missing owning resource id, no image reference and no
 // digest, or a zero redaction key.
@@ -85,7 +86,7 @@ func NewImageReferenceEnvelope(observation ImageReferenceObservation, key marker
 		confidence = ImageConfidenceDigest
 	}
 
-	stableKey := stableID(factschema.FactKindAzureImageReference, map[string]any{
+	stableKey := sdkidentity.StableID(factschema.FactKindAzureImageReference, map[string]any{
 		"owning_normalized_id": owning.Normalized,
 		"image_reference":      imageReference,
 		"image_digest":         imageDigest,

@@ -16,6 +16,7 @@ import (
 	collector "github.com/eshu-hq/eshu-collector-azure-cloud"
 	sdk "github.com/eshu-hq/eshu-sdk/collector"
 	"github.com/eshu-hq/eshu-sdk/collector/marker"
+	"github.com/eshu-hq/eshu-sdk/collector/stdio"
 )
 
 // resultWithMeta carries one SDK host result plus the proof metadata the run
@@ -55,20 +56,11 @@ type stdioPlan struct {
 // references stay names inside the target list.
 func parseSDKStdio(stdin io.Reader) (stdioPlan, error) {
 	var request sdkRequest
-	decoder := json.NewDecoder(stdin)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&request); err != nil {
-		return stdioPlan{}, fmt.Errorf("decode SDK request: %w", err)
+	if err := stdio.DecodeRequest(stdin, &request); err != nil {
+		return stdioPlan{}, err
 	}
-	var trailing any
-	if err := decoder.Decode(&trailing); err != io.EOF {
-		if err == nil {
-			return stdioPlan{}, fmt.Errorf("decode SDK request: trailing JSON value")
-		}
-		return stdioPlan{}, fmt.Errorf("decode SDK request trailer: %w", err)
-	}
-	if strings.TrimSpace(request.ProtocolVersion) != sdk.ProtocolVersionV1Alpha1 {
-		return stdioPlan{}, fmt.Errorf("protocol_version %q is unsupported", request.ProtocolVersion)
+	if err := stdio.RequireProtocol(request.ProtocolVersion, sdk.ProtocolVersionV1Alpha1); err != nil {
+		return stdioPlan{}, err
 	}
 	source, ok := nestedMap(request.Config, "source")
 	if !ok {

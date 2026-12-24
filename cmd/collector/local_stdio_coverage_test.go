@@ -13,6 +13,7 @@ import (
 
 	collector "github.com/eshu-hq/eshu-collector-azure-cloud"
 	sdk "github.com/eshu-hq/eshu-sdk/collector"
+	"github.com/eshu-hq/eshu-sdk/collector/stdio"
 )
 
 func TestApplyLimitsShapes(t *testing.T) {
@@ -309,11 +310,11 @@ func TestRunWithTimeoutShapes(t *testing.T) {
 func TestFirstLineAndSplitPagesShapes(t *testing.T) {
 	t.Parallel()
 
-	if got := firstLine("one\ntwo\nthree"); got != "one" {
-		t.Errorf("firstLine = %q", got)
+	if got := stdio.FirstLine("one\ntwo\nthree"); got != "one" {
+		t.Errorf("FirstLine = %q", got)
 	}
-	if got := firstLine("single"); got != "single" {
-		t.Errorf("firstLine(single) = %q", got)
+	if got := stdio.FirstLine("single"); got != "single" {
+		t.Errorf("FirstLine(single) = %q", got)
 	}
 	if got := splitPages("a.json, ,b.json,"); len(got) != 2 {
 		t.Errorf("splitPages = %v, want blanks dropped", got)
@@ -450,5 +451,36 @@ func TestConfigExampleParsesViaSDKStdio(t *testing.T) {
 		if _, err := os.Stat(filepath.Join("../..", page)); err != nil {
 			t.Errorf("config.example.json fixture page %q missing: %v", page, err)
 		}
+	}
+}
+
+// TestParseSDKStdioUsesSharedDecodeContract pins the SDK stdio decode and
+// protocol gate parseSDKStdio now delegates to: its error prefixes, the
+// untrimmed protocol value in the message, unknown-field rejection, and the
+// single-value rule.
+func TestParseSDKStdioUsesSharedDecodeContract(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name    string
+		input   string
+		wantMsg string
+	}{
+		{"unknown field", `{"protocol_version":"collector-sdk/v1alpha1","surprise":1}`, "decode SDK request:"},
+		{"trailing value", `{"protocol_version":"collector-sdk/v1alpha1"} {}`, "decode SDK request: trailing JSON value"},
+		{"trailing garbage", `{"protocol_version":"collector-sdk/v1alpha1"} [`, "decode SDK request trailer:"},
+		{"unsupported protocol", `{"protocol_version":" nope "}`, `protocol_version " nope " is unsupported`},
+	}
+	for _, tc := range cases {
+		_, err := parseSDKStdio(strings.NewReader(tc.input))
+		if err == nil || !strings.Contains(err.Error(), tc.wantMsg) {
+			t.Errorf("%s: error = %v, want it to contain %q", tc.name, err, tc.wantMsg)
+		}
+	}
+	// A padded but supported protocol passes the gate and fails later, on the
+	// missing source config, not on the protocol.
+	_, err := parseSDKStdio(strings.NewReader(`{"protocol_version":" collector-sdk/v1alpha1 "}`))
+	if err == nil || strings.Contains(err.Error(), "protocol_version") {
+		t.Errorf("padded supported protocol error = %v, want a source-config error", err)
 	}
 }

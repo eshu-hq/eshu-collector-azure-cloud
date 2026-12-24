@@ -12,6 +12,7 @@ import (
 	"github.com/eshu-hq/eshu-sdk/collector/marker"
 	"github.com/eshu-hq/eshu-sdk/factschema"
 	azurev1 "github.com/eshu-hq/eshu-sdk/factschema/azure/v1"
+	sdkidentity "github.com/eshu-hq/eshu-sdk/factschema/identity"
 )
 
 // Azure identity observation types classify what kind of identity or assignment
@@ -62,7 +63,7 @@ type IdentityObservation struct {
 // the redaction key so raw GUIDs never reach durable facts; the identity type,
 // role class, and assignment scope stay as bounded evidence. The stable fact key
 // is derived from the resource identity, type, role class, and the raw principal
-// GUIDs (hashed by stableID, never exposed), so it is independent of the
+// GUIDs (hashed by identity.StableID, never exposed), so it is independent of the
 // redaction key and stable across key rotation, while distinct principals key
 // distinct rows.
 //
@@ -97,7 +98,7 @@ func NewIdentityObservationEnvelope(observation IdentityObservation, key marker.
 		return sdk.Fact{}, fmt.Errorf("normalize arm identity: %w", err)
 	}
 
-	stableKey := stableID(factschema.FactKindAzureIdentityObservation, map[string]any{
+	stableKey := sdkidentity.StableID(factschema.FactKindAzureIdentityObservation, map[string]any{
 		"normalized_id": identity.Normalized,
 		"identity_type": identityType,
 		"role_class":    strings.TrimSpace(observation.RoleClass),

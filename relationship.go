@@ -11,6 +11,7 @@ import (
 	sdk "github.com/eshu-hq/eshu-sdk/collector"
 	"github.com/eshu-hq/eshu-sdk/factschema"
 	azurev1 "github.com/eshu-hq/eshu-sdk/factschema/azure/v1"
+	sdkidentity "github.com/eshu-hq/eshu-sdk/factschema/identity"
 )
 
 // Relationship support states classify how completely the provider described an
@@ -93,7 +94,7 @@ func NewRelationshipEnvelope(observation RelationshipObservation) (sdk.Fact, err
 	// best-effort and preserve the raw identity regardless.
 	target, _ := ParseARMIdentity(targetID)
 
-	stableKey := stableID(factschema.FactKindAzureCloudRelationship, map[string]any{
+	stableKey := sdkidentity.StableID(factschema.FactKindAzureCloudRelationship, map[string]any{
 		"source_normalized_id": source.Normalized,
 		"target_normalized_id": target.Normalized,
 		"target_raw_id":        targetID,
