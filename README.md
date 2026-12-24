@@ -53,7 +53,7 @@ never commits facts itself.
 ## Quickstart (fixture proof, no Azure account)
 
 ```bash
-KEY_FILE="$(mktemp /tmp/eshu-azure-redaction.XXXXXX.key)"
+KEY_FILE="$(mktemp /tmp/eshu-azure-redaction.XXXXXX)"
 openssl rand -hex 32 > "$KEY_FILE"
 go run ./cmd/collector --redaction-key-file "$KEY_FILE" --generation-id generation-fixture-1
 ```
@@ -98,6 +98,7 @@ Start at the [docs index](docs/README.md). Shortcuts people use most:
 - [eshu-sdk](https://github.com/eshu-hq/eshu-sdk), collector and fact-schema contracts
 - [eshu-deploy](https://github.com/eshu-hq/eshu-deploy), deployment charts and activations
 - [Collector and Reducer Readiness](https://github.com/eshu-hq/eshu/blob/main/docs/public/reference/collector-reducer-readiness.md), [Start Here](https://github.com/eshu-hq/eshu/blob/main/docs/public/start-here.md), and the 31-repo [Repository Map](https://github.com/eshu-hq/eshu/blob/main/REPOSITORIES.md).
+- [Collector authoring](https://github.com/eshu-hq/eshu/blob/main/docs/public/guides/collector-authoring.md), [Community extension authoring](https://github.com/eshu-hq/eshu/blob/main/docs/public/extend/community-extension-authoring.md), and the canonical [Azure cloud collector contract](https://github.com/eshu-hq/eshu/blob/main/docs/public/reference/azure-cloud-collector-contract.md) in Eshu core.
 
 ## Development
 

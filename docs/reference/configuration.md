@@ -16,7 +16,7 @@ and `config.source` with the fields below.
 | `targets[].location_bucket` | No | Empty means all locations | Azure location filter, such as `eastus` |
 | `targets[].credential_ref` | For live reads | None | Name of the read-only credential; never a secret value |
 | `targets[].source_uri` | No | `https://management.azure.com/` | Credential-free source address recorded on facts |
-| `targets[].source_lane` | No | `resource_graph` | Read lane. `resource_changes` is fixture-only; `arm_fallback` is not served from fixture pages by the stdio runner |
+| `targets[].source_lane` | No | `resource_graph` | Read lane. `resource_changes` is fixture-only (and requires a non-zero redaction key); `arm_fallback` is not served from fixture pages by the stdio runner |
 | `targets[].fencing_token` | No | `1` | Ordering token so a stale run can't replace newer facts |
 | `fixture_pages` | No | `testdata/resources_page1.json,testdata/resources_page2.json` via `--pages` | Fixture files to read instead of Azure |
 | `live` | No | `false` | Explicit opt-in to live Azure reads |
@@ -37,7 +37,7 @@ Zero selects the default; negative values fail.
 Try the fixture proof locally, no Azure account needed:
 
 ```bash
-KEY_FILE="$(mktemp /tmp/eshu-azure-redaction.XXXXXX.key)"
+KEY_FILE="$(mktemp /tmp/eshu-azure-redaction.XXXXXX)"
 openssl rand -hex 32 > "$KEY_FILE"
 go run ./cmd/collector \
   --redaction-key-file "$KEY_FILE" \
@@ -45,7 +45,9 @@ go run ./cmd/collector \
 ```
 
 `--redaction-key-file` is optional (empty default). Omit it and
-the run still succeeds without tag, identity, DNS, or image facts.
+the default `resource_graph` fixture proof still succeeds without
+tag, identity, DNS, or image facts. (`source_lane:
+"resource_changes"` instead requires a non-zero redaction key.)
 `marker.NewKey` rejects only blank material, so any non-blank file
 works; a configured-but-missing or blank file is a hard error.
 
@@ -73,8 +75,9 @@ each one needs:
 |---|---|---|
 | `AzureSDKResourceGraphClient.QueryResources` (`live_client.go`: `armresourcegraph.Client.Resources`) | `POST https://management.azure.com/providers/Microsoft.ResourceGraph/resources` | `Microsoft.ResourceGraph/resources/read` |
 | Scope resolution for subscription targets (`live.go` request builder) | Subscription scope on the same Resource Graph query | `Microsoft.Resources/subscriptions/read` |
-| Scope resolution for management-group / resource-group context | Resource group enumeration implied by Resource Graph results | `Microsoft.Resources/subscriptions/resourceGroups/read` |
-| Optional ARM fallback `AzureSDKARMFallbackClient.GetResource` (`livearm.go`: `armresources.Client.GetByID`) — only when an operator wires `LiveARMFallbackRules`; the shipped binary's live factory does not enable it | `GET https://management.azure.com/{resourceId}?api-version={rule}` | `{provider}/{resourceType}/read` for each allowlisted type (for example `Microsoft.Compute/virtualMachines/read`) |
+| Scope resolution for management-group scope (`scope_kind: "management_group"`) | Management group scope on the same Resource Graph query | `Microsoft.Management/managementGroups/read` (add it to `Actions` for management-group/tenant scopes) |
+| Scope resolution for resource-group context | Resource group enumeration implied by Resource Graph results | `Microsoft.Resources/subscriptions/resourceGroups/read` |
+| Optional ARM fallback `AzureSDKARMFallbackClient.GetResource` (`livearm.go`: `armresources.Client.GetByID`) — only when an operator wires `LiveProviderFactory.ARMFallbackClient` and `LiveProviderFactory.ARMFallbackRules`; the shipped binary's live factory does not enable it | `GET https://management.azure.com/{resourceId}?api-version={rule}` | `{provider}/{resourceType}/read` for each allowlisted type (for example `Microsoft.Compute/virtualMachines/read`) |
 
 Resource Graph returns only resources the identity can already
 read at the query scope, so the per-type `read` actions for the
@@ -95,19 +98,24 @@ broad read is acceptable):
     "Microsoft.ResourceGraph/resources/read",
     "Microsoft.Resources/subscriptions/read",
     "Microsoft.Resources/subscriptions/resourceGroups/read",
-    "Microsoft.Resources/subscriptions/resourceGroups/resources/read"
+    "Microsoft.Resources/subscriptions/resourceGroups/resources/read",
+    "Microsoft.Management/managementGroups/read"
   ],
   "NotActions": [],
   "DataActions": [],
   "NotDataActions": [],
-  "AssignableScopes": ["/subscriptions/{subscriptionId}"]
+  "AssignableScopes": ["/subscriptions/{subscriptionId}"],
+  "IsCustom": true
 }
 ```
 
-Replace `AssignableScopes` with the management-group or tenant
-scope for those target kinds, and add the exact
-`Microsoft.<Provider>/<type>/read` actions for any ARM fallback
-rule an operator configures.
+For management-group targets, set `AssignableScopes` to
+`/providers/Microsoft.Management/managementGroups/{managementGroupId}`.
+For tenant-wide targets, use the Tenant Root Management Group
+`/providers/Microsoft.Management/managementGroups/{tenantId}`:
+Azure ARM rejects the root tenant scope `"/"` on custom role
+definitions. Add the exact `Microsoft.<Provider>/<type>/read`
+actions for any ARM fallback rule an operator configures.
 
 ## Environment variables
 

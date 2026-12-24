@@ -8,7 +8,7 @@ Nothing is stored (or changed) here.
 ## Run it once
 
 ```bash
-KEY_FILE="$(mktemp /tmp/eshu-azure-redaction.XXXXXX.key)"
+KEY_FILE="$(mktemp /tmp/eshu-azure-redaction.XXXXXX)"
 openssl rand -hex 32 > "$KEY_FILE"
 go run ./cmd/collector \
   --redaction-key-file "$KEY_FILE" \

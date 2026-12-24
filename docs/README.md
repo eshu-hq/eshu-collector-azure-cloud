@@ -19,4 +19,4 @@ with [Getting started](getting-started/README.md), then keep
 | [Diagrams](diagrams/README.md) | Every diagram in one place, with text versions |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | Setup, `make ci`, and opening a PR |
 
-Collector authoring references: [Collector authoring](https://github.com/eshu-hq/eshu/blob/main/docs/public/guides/collector-authoring.md) and [Community extension authoring](https://github.com/eshu-hq/eshu/blob/main/docs/public/extend/community-extension-authoring.md) in Eshu core.
+Collector authoring references: [Collector authoring](https://github.com/eshu-hq/eshu/blob/main/docs/public/guides/collector-authoring.md), [Community extension authoring](https://github.com/eshu-hq/eshu/blob/main/docs/public/extend/community-extension-authoring.md), and the canonical [Azure cloud collector contract](https://github.com/eshu-hq/eshu/blob/main/docs/public/reference/azure-cloud-collector-contract.md) in Eshu core.
