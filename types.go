@@ -22,7 +22,7 @@ const SourceSystem = "azure"
 
 // ComponentVersion is the satellite release version. It matches
 // manifest.yaml metadata.version and the grant example version.
-const ComponentVersion = "0.1.0"
+const ComponentVersion = "0.2.0"
 
 // Scope kinds bound the Azure shard hierarchy. They are durable enum values
 // used in scope identity and bounded telemetry labels, never raw IDs.
