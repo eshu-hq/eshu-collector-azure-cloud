@@ -197,8 +197,8 @@ func collectWithProvider(
 	if err := enforceLimits(result, limits); err != nil {
 		return resultWithMeta{}, err
 	}
-	if _, err := sdk.NewValidator(manifestContract()).ValidateResult(result); err != nil {
-		return resultWithMeta{}, fmt.Errorf("collected result fails the SDK contract: %w", err)
+	if err := validateResult(result); err != nil {
+		return resultWithMeta{}, err
 	}
 	return resultWithMeta{
 		result:       result,

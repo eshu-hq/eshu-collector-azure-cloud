@@ -13,7 +13,6 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/azidentity"
 
 	collector "github.com/eshu-hq/eshu-collector-azure-cloud"
-	sdk "github.com/eshu-hq/eshu-sdk/collector"
 	"github.com/eshu-hq/eshu-sdk/collector/marker"
 )
 
@@ -104,8 +103,8 @@ func collectLivePlan(ctx context.Context, plan stdioPlan, key marker.Key) (resul
 	if err := enforceLimits(result, plan.limits); err != nil {
 		return resultWithMeta{}, err
 	}
-	if _, err := sdk.NewValidator(manifestContract()).ValidateResult(result); err != nil {
-		return resultWithMeta{}, fmt.Errorf("collected result fails the SDK contract: %w", err)
+	if err := validateResult(result); err != nil {
+		return resultWithMeta{}, err
 	}
 	return resultWithMeta{
 		result:       result,

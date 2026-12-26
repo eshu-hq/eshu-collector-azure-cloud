@@ -1,6 +1,6 @@
 # Local CI parity: `make ci` runs the lint, test, and race lane commands.
 GO ?= go
-GOLANGCI_LINT_VERSION ?= v2.12.2
+GOLANGCI_LINT_VERSION ?= v2.13.0
 
 .PHONY: ci lint test race
 

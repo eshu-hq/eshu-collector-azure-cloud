@@ -1,10 +1,23 @@
 # Seed and install
 
-This collector has no `seed` subcommand and no separate install
-step. The container image entrypoint is the collector binary itself
-(see [Dockerfile](../../Dockerfile)), with the checked-in fixture
-pages and `generation-fixture-1` as default arguments, and the Eshu
-host starts it per claim.
+The collector binary ships a `seed` subcommand backed by
+`github.com/eshu-hq/eshu-sdk/collector/seed`. An init container or
+local install step runs it to write the binary and embedded
+[manifest.yaml](../../manifest.yaml) into a target directory:
+
+```bash
+collector seed --dest /collector-home \
+  --image-ref ghcr.io/eshu-hq/eshu-collector-azure-cloud@sha256:<64-hex-digest>
+```
+
+When `--image-ref` is omitted, `seed` falls back to
+`$COLLECTOR_IMAGE_REF`. Without either, the embedded manifest is
+written unchanged. Re-running `seed` with identical inputs is
+idempotent.
+
+You can also run the container image directly; its default
+entrypoint is the collector binary with the checked-in fixture
+pages and `generation-fixture-1` (see [Dockerfile](../../Dockerfile)):
 
 ```bash
 docker build --platform linux/amd64 -t azure-cloud-collector:local .

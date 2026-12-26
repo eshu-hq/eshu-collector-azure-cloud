@@ -20,8 +20,8 @@ import (
 // below keeps the two from drifting so a dependency bump is always deliberate
 // and recorded in the handoff.
 const (
-	pinnedCollectorVersion  = "v0.2.0"
-	pinnedFactschemaVersion = "v0.1.0"
+	pinnedCollectorVersion  = "v0.3.0"
+	pinnedFactschemaVersion = "v0.2.0"
 )
 
 // TestPinnedContractVersions proves the module pins the exact immutable SDK
