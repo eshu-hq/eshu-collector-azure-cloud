@@ -1,10 +1,14 @@
 # eshu-collector-azure-cloud
 
-This collector reads Azure resource data and hands Eshu evidence
-about what exists in an Azure scope, how those resources relate,
-and what changed. Eshu can then answer which Azure resources it
-has seen and how they connect. The collector only collects and
-returns evidence; it doesn't store anything itself.
+This collector reads Azure control-plane resource data and hands
+Eshu typed source facts about what exists in an Azure scope, how
+those resources relate, and what changed. Within Eshu's end-to-end
+context graph and supply-chain story, it supplies the read-only
+Azure cloud resource, identity, DNS, tag, and container/machine
+image reference evidence that Eshu reducers join with repository,
+build, and deployment facts to trace code and images to running
+cloud infrastructure. The collector only collects and returns
+evidence; it stores nothing itself.
 
 ```mermaid
 flowchart LR
@@ -72,30 +76,36 @@ happens next.
 ## Environment variables
 
 The collector binary itself reads no environment variables: there
-is no `os.Getenv` in this module, and every local option is a CLI
-flag on `cmd/collector` (see
-[Configuration](docs/reference/configuration.md)). The one
-exception is indirect. In live mode,
-`azidentity.NewDefaultAzureCredential` (in `cmd/collector/live.go`)
-resolves the ambient workload identity, and that Azure SDK chain
-reads the variables below when the matching credential type is
-used. None of them are read in fixture mode.
+is no `os.Getenv` or `os.LookupEnv` in this module. Every local
+option is a CLI flag on `cmd/collector`, and live opt-in is set
+through `config.source.live: true` in the `--sdk-stdio` host
+request. In live mode only, `azidentity.NewDefaultAzureCredential`
+(in `cmd/collector/live.go`) resolves the ambient workload identity
+and reads the standard Azure SDK credential variables when the
+matching credential type is used (system-assigned managed identity
+needs none, and fixture mode reads none). See the full table in
+[Configuration — Environment variables](docs/reference/configuration.md#environment-variables).
 
-| Variable | Used by | Notes |
-|---|---|---|
-| `AZURE_TENANT_ID` | Environment / workload identity | Tenant of the service principal or federated identity |
-| `AZURE_CLIENT_ID` | Environment / workload identity / user-assigned managed identity | Client (application) ID; also selects a user-assigned managed identity |
-| `AZURE_CLIENT_SECRET` | Environment service principal | Secret value — supply through your secret store, never commit it |
-| `AZURE_CLIENT_CERTIFICATE_PATH` | Environment service principal | Path to a PEM/PKCS12 certificate instead of a client secret |
-| `AZURE_CLIENT_CERTIFICATE_PASSWORD` | Environment service principal | Password for that certificate, when it has one |
-| `AZURE_FEDERATED_TOKEN_FILE` | Workload identity federation | Path to the projected service-account token file |
-| `AZURE_AUTHORITY_HOST` | All live credential types | Overrides the Microsoft Entra authority host (sovereign clouds) |
-| `AZURE_TOKEN_CREDENTIALS` | `DefaultAzureCredential` chain selection | Limits which credential types the chain tries |
-| `AZURE_ADDITIONALLY_ALLOWED_TENANTS` | Multi-tenant live reads | Extra tenants the credential may request tokens for |
+## Required permissions and least-privilege roles
 
-System-assigned managed identity needs none of these. The
-least-privilege role to assign that identity is in
-[Azure read-only permissions](docs/reference/azure-readonly-permissions.md).
+Fixture mode needs no Azure account or permissions. Live mode reads
+Azure management-plane metadata only through Azure Resource Graph
+(`Microsoft.ResourceGraph/resources/read`); it never modifies
+resources and requires no data-plane permissions (`DataActions`
+stays empty). Grant the workload identity named by
+`targets[].credential_ref` at the claimed scope one of:
+
+- **Built-in Reader role** (`acdd72a7-3385-48ef-bd42-f606fba81ae7`)
+  at the claimed subscription, management group, or tenant scope.
+- **Custom read-only role** granting
+  `Microsoft.ResourceGraph/resources/read` and `*/read` (or
+  per-resource-type `/read` actions matching
+  `targets[].resource_type_family`), with empty `DataActions`.
+
+See [Azure read-only permissions](docs/reference/azure-readonly-permissions.md)
+for the scope-kind mapping (`subscription`, `management_group`,
+`tenant`), the code-to-RBAC action table, and the custom role JSON
+template.
 
 ## Documentation
 
@@ -104,11 +114,15 @@ Start at the [docs index](docs/README.md). Shortcuts people use most:
 | Page | What you'll find there |
 |---|---|
 | [Getting started](docs/getting-started/README.md) | Run it once, see facts come back |
-| [Configuration](docs/reference/configuration.md) | Every config field, flag, credential, and the claim budget |
+| [Configuration](docs/reference/configuration.md) | Every config field, flag, environment variable, credential, and the claim budget |
 | [Azure read-only permissions](docs/reference/azure-readonly-permissions.md) | The least-privilege Azure role to grant, mapped to the code |
 | [Facts](docs/reference/facts.md) | The fact kinds it emits, mirroring the manifest |
 | [Diagrams](docs/diagrams/README.md) | Every diagram, with captions and text versions |
 
+For the broader platform docs, see the central
+[Eshu documentation](https://github.com/eshu-hq/eshu/blob/main/docs/public/index.md),
+the [Azure Cloud Collector Contract](https://github.com/eshu-hq/eshu/blob/main/docs/public/reference/azure-cloud-collector-contract.md),
+and [Supply-Chain Traceability](https://github.com/eshu-hq/eshu/blob/main/docs/public/supply-chain-traceability.md).
 Writing a collector of your own? The canonical guides live with
 Eshu core and the SDK:
 [Collector authoring](https://github.com/eshu-hq/eshu/blob/main/docs/public/guides/collector-authoring.md)

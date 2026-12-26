@@ -72,12 +72,34 @@ resource and `managed_by` relationship facts (and any warnings)
 
 ## Environment variables
 
-The collector binary itself reads no environment variables (no
-`os.Getenv` in this module). In live mode only, the Azure SDK
-credential chain behind `azidentity.NewDefaultAzureCredential`
-reads the variables listed in the repo
-[README](../../README.md#environment-variables) when the matching
-credential type is used. Fixture mode reads none of them.
+The collector binary itself reads no environment variables: there is
+no `os.Getenv` or `os.LookupEnv` call in this module. Local options
+are CLI flags (`cmd/collector/main.go`), and live mode opt-in is
+configured through `config.source.live: true` in the `--sdk-stdio`
+host request (`cmd/collector/stdio.go`) — not through an environment
+variable.
+
+In live mode only (`--sdk-stdio` with `"live": true`),
+`defaultLiveProviderFactory` in `cmd/collector/live.go` calls
+`azidentity.NewDefaultAzureCredential(nil)` (`azidentity` v1.15.0)
+to resolve the ambient workload identity. Depending on which
+credential type in that chain authenticates, the Azure SDK reads the
+variables below. Fixture mode reads none of them, and a
+system-assigned managed identity needs none of them.
+
+| Variable | Used by | Notes |
+|---|---|---|
+| `AZURE_TENANT_ID` | Environment credential, workload identity | Microsoft Entra tenant (directory) ID of the service principal or federated identity |
+| `AZURE_CLIENT_ID` | Environment credential, workload identity, user-assigned managed identity | Client (application) ID; also selects a user-assigned managed identity |
+| `AZURE_CLIENT_SECRET` | Environment service principal | Client secret value — supply through your secret store, never commit it |
+| `AZURE_CLIENT_CERTIFICATE_PATH` | Environment service principal | Path to a PEM or PKCS12 certificate file (including private key) instead of a client secret |
+| `AZURE_CLIENT_CERTIFICATE_PASSWORD` | Environment service principal | Optional password for the certificate file |
+| `AZURE_CLIENT_SEND_CERTIFICATE_CHAIN` | Environment service principal | Set to `true` or `1` to send the certificate chain (`x5c` header) for subject name/issuer auth |
+| `AZURE_FEDERATED_TOKEN_FILE` | Workload identity federation | Path to the projected OIDC/service-account token file |
+| `AZURE_AUTHORITY_HOST` | All live credential types | Overrides the Microsoft Entra authority host (for example, sovereign clouds); defaults to Azure Public Cloud |
+| `AZURE_REGIONAL_AUTHORITY_NAME` | Confidential client credentials | Optional Azure region name (or `AutoDiscoverRegion`) for regional Entra endpoints |
+| `AZURE_TOKEN_CREDENTIALS` | `DefaultAzureCredential` chain selection | Restricts which credential types the chain tries (`prod`, `dev`, or a specific credential type name) |
+| `AZURE_ADDITIONALLY_ALLOWED_TENANTS` | Multi-tenant live reads | Semicolon-separated list of additional tenant IDs (or `*`) the credential may request tokens for |
 
 ## Credentials and least privilege
 

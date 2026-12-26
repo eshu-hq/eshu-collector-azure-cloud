@@ -16,7 +16,7 @@ Overview diagram: [Where it sits](../diagrams/README.md#1-where-it-sits).
 
 ## One claim, start to finish
 
-the host writes one `collector-sdk/v1alpha1` request to
+The host writes one `collector-sdk/v1alpha1` request to
 stdin, the collector reads the claimed scope and builds facts, then
 writes one result to stdout. The host validates and commits.
 One process invocation serves exactly one claim.
@@ -26,7 +26,7 @@ Sequence diagram:
 
 ## When something goes wrong
 
-a run that passes a limit fails rather than returning late
+A run that passes a limit fails rather than returning late
 or oversized evidence. A scope that can't be read fully still
 returns what was read, marked with an `azure_collection_warning`
 fact. Live reads fail closed too: the zero-value live factory

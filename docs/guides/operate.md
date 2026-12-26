@@ -12,9 +12,9 @@ commits facts itself.
 go run ./cmd/collector --sdk-stdio < request.json > result.json
 ```
 
-The container image repeats the fixture proof with no arguments:
-
-Installing it first? See [Seed and install](seed-and-install.md).
+Running the container image with no arguments executes the default
+fixture proof. See [Seed and install](seed-and-install.md) for the
+build and run commands.
 
 ## What to watch
 
