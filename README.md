@@ -1,5 +1,9 @@
 # eshu-collector-azure-cloud
 
+> **Experimental / unverified on a live Azure tenant.** This collector passes
+> offline unit and fixture tests, has not completed live Azure tenant cutover
+> proof, and is excluded from default `eshu-deploy` deployments.
+
 This collector reads Azure control-plane resource data and hands
 Eshu typed source facts about what exists in an Azure scope, how
 those resources relate, and what changed. Within Eshu's end-to-end
@@ -135,7 +139,7 @@ and
 - [eshu](https://github.com/eshu-hq/eshu), Eshu core
 - [eshu-sdk](https://github.com/eshu-hq/eshu-sdk), collector and fact-schema contracts
 - [eshu-deploy](https://github.com/eshu-hq/eshu-deploy), deployment charts and activations
-- [Collector and Reducer Readiness](https://github.com/eshu-hq/eshu/blob/main/docs/public/reference/collector-reducer-readiness.md), [Start Here](https://github.com/eshu-hq/eshu/blob/main/docs/public/start-here.md), and the 31-repo [Repository Map](https://github.com/eshu-hq/eshu/blob/main/REPOSITORIES.md).
+- [Collector and Reducer Readiness](https://github.com/eshu-hq/eshu/blob/main/docs/public/reference/collector-reducer-readiness.md), [Start Here](https://github.com/eshu-hq/eshu/blob/main/docs/public/start-here.md), and the [Repository Map](https://github.com/eshu-hq/eshu/blob/main/REPOSITORIES.md).
 
 ## Development
 
