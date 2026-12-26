@@ -47,7 +47,7 @@ live Azure reads need the explicit `live` opt-in (see
 The host runs one *claim* (one bounded request to collect one
 scope) per process invocation: one `collector-sdk/v1alpha1`
 request on stdin, one result full of typed *facts* on stdout.
-Eshu can then answer which Azure resources Eshu has seen and how
+Eshu can then answer which Azure resources it has seen and how
 they connect. The picture and the step-by-step flow live in
 [Diagrams](../diagrams/README.md) and
 [Architecture](../architecture/README.md).

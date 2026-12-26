@@ -162,7 +162,5 @@ name through `azidentity.NewDefaultAzureCredential` in
 `cmd/collector/live.go` (managed identity, workload identity
 federation, or an environment service principal) and fails closed
 when no ambient identity is available. See
-[Environment variables](../../README.md#environment-variables)
-(also linked from
-[Configuration](configuration.md#environment-variables)) for the
-variables that chain reads.
+[Environment variables](configuration.md#environment-variables)
+for the variables that chain reads.
