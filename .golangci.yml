@@ -1,6 +1,6 @@
 # Org lint set for eshu-hq collector repos: govet, staticcheck,
 # ineffassign, unused, errcheck; formatter gofumpt. Pinned to the
-# same golangci-lint version Eshu uses (v2.12.2). No exclusions.
+# same golangci-lint version Eshu uses (v2.13.0). No exclusions.
 #
 # Note: the program epic's lint-set line also names gosimple, but do NOT add
 # a gosimple entry here — golangci-lint v2 has no such linter (adding it
@@ -21,6 +21,10 @@ linters:
 formatters:
   enable:
     - gofumpt
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
 
 run:
   timeout: 10m

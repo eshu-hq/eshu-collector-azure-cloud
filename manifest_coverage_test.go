@@ -4,6 +4,7 @@
 package collector
 
 import (
+	"strings"
 	"testing"
 
 	sdk "github.com/eshu-hq/eshu-sdk/collector"
@@ -40,7 +41,10 @@ func TestManifestContractMatchesManifestDocument(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	contract := ManifestContract()
+	contract, err := ManifestContract()
+	if err != nil {
+		t.Fatalf("ManifestContract() error = %v, want nil", err)
+	}
 	if contract.ProtocolVersion != sdk.ProtocolVersionV1Alpha1 {
 		t.Errorf("ProtocolVersion = %q, want the host contract version", contract.ProtocolVersion)
 	}
@@ -56,5 +60,17 @@ func TestManifestContractMatchesManifestDocument(t *testing.T) {
 		if !declared[kind] {
 			t.Errorf("manifest contract omits emitted kind %q", kind)
 		}
+	}
+}
+
+func TestManifestContractReturnsErrorOnInvalidYAML(t *testing.T) {
+	t.Parallel()
+
+	_, err := manifestContractFromYAML([]byte(":\t: [unterminated"))
+	if err == nil {
+		t.Fatal("manifestContractFromYAML(invalid) error = nil, want decode error")
+	}
+	if !strings.Contains(err.Error(), "embedded manifest.yaml is invalid") {
+		t.Errorf("error = %v, want wrapped manifest decode error", err)
 	}
 }

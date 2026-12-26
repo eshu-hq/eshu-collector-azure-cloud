@@ -392,7 +392,7 @@ func TestRunLocalModeFailureLogsHealth(t *testing.T) {
 	var stdout, stderr strings.Builder
 	if err := run([]string{"--pages", "../../testdata/does-not-exist.json"}, nil, &stdout, &stderr); err == nil {
 		t.Error("missing fixture pages ran, want the read gate")
-	} else if !strings.Contains(stderr.String(), `"failure"`) {
+	} else if !strings.Contains(stderr.String(), `"last_error"`) {
 		t.Errorf("stderr lacks the failure health line: %s", stderr.String())
 	}
 }
@@ -403,7 +403,7 @@ func TestRunSDKStdioFailureLogsHealth(t *testing.T) {
 	var stdout, stderr strings.Builder
 	if err := run([]string{"--sdk-stdio"}, strings.NewReader("{bad"), &stdout, &stderr); err == nil {
 		t.Error("malformed stdio request ran, want the decode gate")
-	} else if !strings.Contains(stderr.String(), `"failure"`) {
+	} else if !strings.Contains(stderr.String(), `"last_error"`) {
 		t.Errorf("stderr lacks the failure health line: %s", stderr.String())
 	}
 	logHealth(&stderr, collector.Health{FixtureOnly: true}, collector.DefaultResourceUse())

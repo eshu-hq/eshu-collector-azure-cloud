@@ -16,11 +16,17 @@ import (
 	sdk "github.com/eshu-hq/eshu-sdk/collector"
 )
 
-// manifestContract derives the SDK host contract from the shipped component
-// manifest, so the binary validates its own output against the same
-// declaration the conformance suite proves.
-func manifestContract() sdk.Contract {
-	return collector.ManifestContract()
+// validateResult derives the SDK host contract from the shipped component
+// manifest and validates the collected result against it before stdout output.
+func validateResult(result sdk.Result) error {
+	contract, err := collector.ManifestContract()
+	if err != nil {
+		return fmt.Errorf("load manifest contract: %w", err)
+	}
+	if _, err := sdk.NewValidator(contract).ValidateResult(result); err != nil {
+		return fmt.Errorf("collected result fails the SDK contract: %w", err)
+	}
+	return nil
 }
 
 // digestOf derives the opaque success digest for one completed collection: a

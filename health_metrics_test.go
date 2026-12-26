@@ -5,9 +5,13 @@ package collector
 
 import (
 	"context"
+	"encoding/json"
+	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/eshu-hq/eshu-sdk/collector/health"
 )
 
 func TestDefaultResourceUseBounds(t *testing.T) {
@@ -29,40 +33,74 @@ func TestMonitorLifecycle(t *testing.T) {
 	t.Parallel()
 
 	monitor := NewMonitor()
+	initial, _ := monitor.Snapshot()
+	if !initial.Alive {
+		t.Fatal("Alive = false, want true")
+	}
+	rawInitial, err := json.Marshal(initial)
+	if err != nil {
+		t.Fatalf("marshal initial health: %v", err)
+	}
+	if strings.Contains(string(rawInitial), "last_success_at") {
+		t.Fatalf("initial health JSON unexpectedly included last_success_at: %s", rawInitial)
+	}
+
 	at := time.Date(2026, time.June, 9, 12, 0, 0, 0, time.UTC)
 	monitor.SetResource(ResourceUse{MaxRecordsPerClaim: 10, MaxPayloadBytes: 64, ClaimTimeoutSeconds: 5})
 	monitor.ObserveSuccess("digest-1", at)
 	monitor.ObserveCounts(3, 1)
 	monitor.MarkFixtureOnly()
 
-	health, budgets := monitor.Snapshot()
-	if !health.FixtureOnly {
+	snap, budgets := monitor.Snapshot()
+	if !snap.Alive {
+		t.Error("Alive = false, want true")
+	}
+	if !snap.FixtureOnly {
 		t.Error("FixtureOnly = false, want true")
 	}
-	if health.LastSuccessAt == nil || !health.LastSuccessAt.Equal(at) {
-		t.Errorf("LastSuccessAt = %v, want %v", health.LastSuccessAt, at)
+	if !snap.LastSuccessAt.Equal(at) {
+		t.Errorf("LastSuccessAt = %v, want %v", snap.LastSuccessAt, at)
 	}
-	if health.Digest != "digest-1" {
-		t.Errorf("Digest = %q, want digest-1", health.Digest)
+	if snap.LastDigest != "digest-1" {
+		t.Errorf("LastDigest = %q, want digest-1", snap.LastDigest)
 	}
-	if health.Facts != 3 || health.Warnings != 1 {
-		t.Errorf("counts = (%d, %d), want (3, 1)", health.Facts, health.Warnings)
+	if snap.Facts != 3 || snap.Warnings != 1 {
+		t.Errorf("counts = (%d, %d), want (3, 1)", snap.Facts, snap.Warnings)
 	}
 	if budgets.MaxRecordsPerClaim != 10 {
 		t.Errorf("MaxRecordsPerClaim = %d, want the recorded limits", budgets.MaxRecordsPerClaim)
 	}
 
 	monitor.ObserveFailure("throttled")
-	health, _ = monitor.Snapshot()
-	if health.Failure != "throttled" {
-		t.Errorf("Failure = %q, want throttled", health.Failure)
+	snap, _ = monitor.Snapshot()
+	if snap.LastError != "throttled" || snap.ConsecutiveFailures != 1 {
+		t.Errorf("after failure = %+v, want LastError=throttled ConsecutiveFailures=1", snap)
 	}
-	// A later success clears the failure class so the health line never sticks
-	// on a recovered run.
+	// A later success clears the failure streak and last error so the health
+	// line never sticks on a recovered run.
 	monitor.ObserveSuccess("digest-2", at)
-	health, _ = monitor.Snapshot()
-	if health.Failure != "" {
-		t.Errorf("Failure = %q, want cleared after success", health.Failure)
+	snap, _ = monitor.Snapshot()
+	if snap.LastError != "" || snap.ConsecutiveFailures != 0 {
+		t.Errorf("after recovery = %+v, want cleared failure state", snap)
+	}
+
+	// Shared SDK bounded retry behavior is inherited directly.
+	bounded := NewMonitor()
+	for i := range health.DefaultMaxRetryQueueDepth {
+		if err := bounded.ObserveRetryAttempt(); err != nil {
+			t.Fatalf("ObserveRetryAttempt %d failed: %v", i+1, err)
+		}
+	}
+	if err := bounded.ObserveRetryAttempt(); err == nil {
+		t.Fatal("ObserveRetryAttempt past default bound succeeded, want error")
+	}
+	monitor.SetMaxRetryQueueDepth(2)
+	monitor.ObserveRetry("retry-1")
+	monitor.ObserveRetry("retry-2")
+	monitor.ObserveRetry("retry-3")
+	snap, _ = monitor.Snapshot()
+	if snap.RetryQueueDepth != 2 {
+		t.Errorf("RetryQueueDepth = %d, want capped at 2", snap.RetryQueueDepth)
 	}
 }
 
@@ -84,8 +122,8 @@ func TestMonitorConcurrentAccess(t *testing.T) {
 		}(i)
 	}
 	wg.Wait()
-	health, _ := monitor.Snapshot()
-	if !health.FixtureOnly {
+	snap, _ := monitor.Snapshot()
+	if !snap.FixtureOnly {
 		t.Error("FixtureOnly = false, want true after concurrent marks")
 	}
 }

@@ -39,6 +39,7 @@ equivalents for any of them.
 | Flag | Default | What it does |
 |---|---|---|
 | `--pages` | `testdata/resources_page1.json,testdata/resources_page2.json` | Comma-separated fixture page paths |
+| `--input` | Empty | Fixture page path alias for `--pages` (mutually exclusive with `--pages`) |
 | `--targets` | The parity fixture target | JSON array of bounded Azure scope shards |
 | `--collector-instance-id` | `azure-instance-1` | Collector instance that owns target policy |
 | `--generation-id` | Derived per sweep | Durable generation id |
@@ -72,12 +73,12 @@ resource and `managed_by` relationship facts (and any warnings)
 
 ## Environment variables
 
-The collector binary itself reads no environment variables: there is
-no `os.Getenv` or `os.LookupEnv` call in this module. Local options
-are CLI flags (`cmd/collector/main.go`), and live mode opt-in is
-configured through `config.source.live: true` in the `--sdk-stdio`
-host request (`cmd/collector/stdio.go`) — not through an environment
-variable.
+In collection mode, the collector binary reads no environment
+variables itself: local options are CLI flags (`cmd/collector/main.go`),
+and live mode opt-in is configured through `config.source.live: true`
+in the `--sdk-stdio` host request (`cmd/collector/stdio.go`). The
+`seed` subcommand reads `COLLECTOR_IMAGE_REF` as the fallback when
+`--image-ref` is omitted.
 
 In live mode only (`--sdk-stdio` with `"live": true`),
 `defaultLiveProviderFactory` in `cmd/collector/live.go` calls

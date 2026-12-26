@@ -75,11 +75,12 @@ happens next.
 
 ## Environment variables
 
-The collector binary itself reads no environment variables: there
-is no `os.Getenv` or `os.LookupEnv` in this module. Every local
-option is a CLI flag on `cmd/collector`, and live opt-in is set
-through `config.source.live: true` in the `--sdk-stdio` host
-request. In live mode only, `azidentity.NewDefaultAzureCredential`
+In collection mode, the collector binary reads no environment
+variables itself: local options are CLI flags on `cmd/collector`,
+and live opt-in is set through `config.source.live: true` in the
+`--sdk-stdio` host request. The `seed` subcommand reads
+`COLLECTOR_IMAGE_REF` when `--image-ref` is omitted. In live mode
+only, `azidentity.NewDefaultAzureCredential`
 (in `cmd/collector/live.go`) resolves the ambient workload identity
 and reads the standard Azure SDK credential variables when the
 matching credential type is used (system-assigned managed identity

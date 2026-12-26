@@ -164,3 +164,40 @@ func TestLocalModeLiveFlagFailsClosed(t *testing.T) {
 		t.Errorf("--live error = %v, want the gated seam", err)
 	}
 }
+
+func TestLocalModeInputFlagParity(t *testing.T) {
+	t.Parallel()
+
+	var stdout, stderr bytes.Buffer
+	args := []string{"--input", "../../testdata/resources_page2.json", "--collector-instance-id", "azure-instance-1"}
+	if err := run(args, nil, &stdout, &stderr); err != nil {
+		t.Fatalf("run --input error = %v; stderr = %s", err, stderr.String())
+	}
+	var result sdk.Result
+	if err := json.Unmarshal(stdout.Bytes(), &result); err != nil {
+		t.Fatalf("stdout is not an SDK result: %v", err)
+	}
+	if result.State != sdk.ResultComplete {
+		t.Errorf("State = %q, want complete", result.State)
+	}
+	if len(result.Facts) == 0 {
+		t.Error("--input run emitted no facts")
+	}
+	if !strings.Contains(stderr.String(), `"fixture_only":true`) {
+		t.Errorf("stderr health line lacks the fixture_only label: %s", stderr.String())
+	}
+}
+
+func TestLocalModeInputFlagGuards(t *testing.T) {
+	t.Parallel()
+
+	var stdout, stderr bytes.Buffer
+	if err := run([]string{"--input", ""}, nil, &stdout, &stderr); err == nil {
+		t.Error("blank --input accepted, want error")
+	}
+	if err := run([]string{"--input", "../../testdata/resources_page2.json", "--pages", "../../testdata/resources_page1.json"}, nil, &stdout, &stderr); err == nil {
+		t.Error("conflicting --input and --pages accepted, want error")
+	} else if !strings.Contains(err.Error(), "mutually exclusive") {
+		t.Errorf("conflict error = %v, want mutually exclusive", err)
+	}
+}

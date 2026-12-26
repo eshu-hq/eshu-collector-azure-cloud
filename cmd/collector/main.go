@@ -1,26 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 eshu-hq
 
-// Command collector is the standalone Eshu Azure cloud collector satellite
-// binary. It observes Azure provider truth from fixtures and emits versioned
-// source facts through the published SDK stdio contract
-// (collector-sdk/v1alpha1).
-//
-// It runs in two modes:
-//
-//   - --sdk-stdio (host protocol): reads one collector SDK host request from
-//     stdin, collects the claim-authorized scope, and writes one SDK Result to
-//     stdout. The host owns admission, identity, projection, persistence, and
-//     recovery; this binary never commits facts or writes graph truth.
-//   - local fixture flags (default): collects the configured fixture pages for
-//     one synthesized fixture claim and writes the SDK Result to stdout. This
-//     is the fixture proof path; it issues no live Azure call.
-//
-// Fixture mode is the default. Live transport stays behind an explicit opt-in
-// (--live, or "live": true in a stdio request) and the gated live seam, which
-// fails closed until a read-only adapter is injected. No default code path and
-// no test issues a live Azure request. Credentials are referenced by NAME
-// only; a credential value or name is never read from config and never logged.
 package main
 
 import (
@@ -33,6 +13,7 @@ import (
 	"time"
 
 	collector "github.com/eshu-hq/eshu-collector-azure-cloud"
+	"github.com/eshu-hq/eshu-sdk/collector/seed"
 	"github.com/eshu-hq/eshu-sdk/collector/stdio"
 )
 
@@ -44,9 +25,21 @@ func main() {
 }
 
 func run(args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer) error {
+	return runWithEnv(args, stdin, stdout, stderr, os.Getenv)
+}
+
+func runWithEnv(args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer, getenv func(string) string) error {
+	if len(args) > 0 && args[0] == "seed" {
+		executable, err := os.Executable()
+		if err != nil {
+			return fmt.Errorf("seed: resolve own executable: %w", err)
+		}
+		return seed.Run(args[1:], stdout, getenv, executable, collector.ManifestYAML)
+	}
 	flags := flag.NewFlagSet("collector", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	pages := flags.String("pages", "testdata/resources_page1.json,testdata/resources_page2.json", "comma-separated fixture page paths")
+	inputPath := flags.String("input", "", "fixture page path (alias for --pages)")
 	targets := flags.String("targets", "", "JSON array of bounded Azure scope shards (default: the parity fixture target)")
 	instanceID := flags.String("collector-instance-id", "azure-instance-1", "collector instance that owns target policy")
 	generationID := flags.String("generation-id", "", "durable generation id (default: derived per sweep)")
@@ -57,6 +50,19 @@ func run(args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer) err
 	claimTimeoutSeconds := flags.Int("claim-timeout-seconds", 0, "claim timeout in seconds (0 selects the default bound)")
 	sdkStdio := flags.Bool("sdk-stdio", false, "read one collector SDK host request from stdin")
 	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	var pagesSet, inputSet bool
+	flags.Visit(func(f *flag.Flag) {
+		switch f.Name {
+		case "pages":
+			pagesSet = true
+		case "input":
+			inputSet = true
+		}
+	})
+	resolvedPages, err := resolveLocalPages(*pages, *inputPath, pagesSet, inputSet)
+	if err != nil {
 		return err
 	}
 	if *maxRecords < 0 || *maxPayloadBytes < 0 || *claimTimeoutSeconds < 0 {
@@ -77,7 +83,6 @@ func run(args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer) err
 	monitor.SetResource(limits)
 
 	var result resultWithMeta
-	var err error
 	if *sdkStdio {
 		var plan stdioPlan
 		plan, err = parseSDKStdio(stdin)
@@ -95,7 +100,7 @@ func run(args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer) err
 		}
 	} else {
 		opts := localOptions{
-			pages:            splitPages(*pages),
+			pages:            resolvedPages,
 			targetsJSON:      strings.TrimSpace(*targets),
 			collectorID:      strings.TrimSpace(*instanceID),
 			generationID:     strings.TrimSpace(*generationID),
@@ -127,6 +132,16 @@ func run(args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer) err
 	encoder := json.NewEncoder(stdout)
 	encoder.SetIndent("", "  ")
 	return encoder.Encode(result.result)
+}
+
+func resolveLocalPages(pagesVal, inputVal string, pagesSet, inputSet bool) ([]string, error) {
+	if pagesSet && inputSet {
+		return nil, fmt.Errorf("--input and --pages are mutually exclusive")
+	}
+	if inputSet {
+		return splitPages(inputVal), nil
+	}
+	return splitPages(pagesVal), nil
 }
 
 // logHealth writes the operator health snapshot to stderr. Error and digest
