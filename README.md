@@ -73,8 +73,7 @@ production, mount a stable secret read-only and never commit it.
 Omitting `--redaction-key-file` also works, but then only
 resource and `managed_by` relationship facts (and any warnings)
 are emitted; tag, identity, DNS, and image facts need a key,
-and the `resource_changes` lane fails without one. See
-[Getting started](docs/getting-started/README.md) for what
+and the `resource_changes` lane fails without one. See [Deployment](docs/deployment.md#quickstart-fixture-mode) for what
 happens next.
 
 ## Environment variables
@@ -89,7 +88,7 @@ only, `azidentity.NewDefaultAzureCredential`
 and reads the standard Azure SDK credential variables when the
 matching credential type is used (system-assigned managed identity
 needs none, and fixture mode reads none). See the full table in
-[Configuration — Environment variables](docs/reference/configuration.md#environment-variables).
+[Deployment — Environment variables](docs/deployment.md#environment-variables).
 
 ## Required permissions and least-privilege roles
 
@@ -107,6 +106,16 @@ stays empty). Grant the workload identity named by
   per-resource-type `/read` actions matching
   `targets[].resource_type_family`), with empty `DataActions`.
 
+```mermaid
+flowchart LR
+    ID["Workload identity"] -->|"DefaultAzureCredential"| Auth["Entra token"]
+    Auth -->|"POST ResourceGraph/resources"| RBAC{"Scope RBAC read?"}
+    RBAC -->|"full"| Rows["Resource rows"]
+    RBAC -->|"partial"| Warn["azure_collection_warning"]
+    Rows --> Out["Emit facts"]
+    Warn --> Out
+```
+
 See [Azure read-only permissions](docs/reference/azure-readonly-permissions.md)
 for the scope-kind mapping (`subscription`, `management_group`,
 `tenant`), the code-to-RBAC action table, and the custom role JSON
@@ -114,15 +123,11 @@ template.
 
 ## Documentation
 
-Start at the [docs index](docs/README.md). Shortcuts people use most:
-
 | Page | What you'll find there |
 |---|---|
-| [Getting started](docs/getting-started/README.md) | Run it once, see facts come back |
-| [Configuration](docs/reference/configuration.md) | Every config field, flag, environment variable, credential, and the claim budget |
-| [Azure read-only permissions](docs/reference/azure-readonly-permissions.md) | The least-privilege Azure role to grant, mapped to the code |
-| [Facts](docs/reference/facts.md) | The fact kinds it emits, mirroring the manifest |
-| [Diagrams](docs/diagrams/README.md) | Every diagram, with captions and text versions |
+| [Deployment guide](docs/deployment.md) | Quickstart, install, config, flags, env vars, facts, troubleshooting, and release |
+| [Azure read-only permissions](docs/reference/azure-readonly-permissions.md) | Least-privilege Azure RBAC role, scope mapping, and custom role JSON |
+| [Contributing](CONTRIBUTING.md) | Local `make ci` checks, CI lanes, and coverage floor |
 
 For the broader platform docs, see the central
 [Eshu documentation](https://github.com/eshu-hq/eshu/blob/main/docs/public/index.md),
