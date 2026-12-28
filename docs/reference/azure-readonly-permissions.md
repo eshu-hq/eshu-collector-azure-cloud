@@ -73,7 +73,7 @@ Resource Graph also enforces Azure RBAC per resource: a row is
 returned only when the caller can read that resource. That is why
 the query permission alone is not enough, and why read access over
 the claimed scope is part of both options. Resources the identity
-cannot read are simply absent from the result. When the transport
+cannot read are absent from the result. When the transport
 reports a scope as only partially readable, the collector marks
 that with an `azure_collection_warning` fact instead of
 pretending the read was complete.
@@ -162,5 +162,5 @@ name through `azidentity.NewDefaultAzureCredential` in
 `cmd/collector/live.go` (managed identity, workload identity
 federation, or an environment service principal) and fails closed
 when no ambient identity is available. See
-[Environment variables](configuration.md#environment-variables)
+[Environment variables](../deployment.md#environment-variables)
 for the variables that chain reads.

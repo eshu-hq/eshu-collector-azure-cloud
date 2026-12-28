@@ -20,7 +20,7 @@ Job names are frozen because branch protection requires `ci-complete`:
 | `test` | Above, plus fixtures and config the tests read |
 | `race` | Go, dependency, workflow, or unclassified changes (never fixture-only), plus a coverage artifact and floor check |
 | `shell` | Shell script changes |
-| `image` | Real build of the collector image, no push (closed #3 on the first build proof) |
+| `image` | Real build of the collector image, no push |
 | `govulncheck` | Dependency changes, pushes to `main`, weekly schedule |
 | `gosec` | Go or dependency changes, pushes to `main`, weekly schedule; findings fail red on schedule, advisory on PRs |
 | `ci-complete` | Always; fails on any needed lane failure, passes on legitimate skips |
@@ -31,11 +31,11 @@ lane and stay mergeable through `ci-complete`.
 A manual `workflow_dispatch` run and the weekly schedule run every lane as
 a record. Neither lane uploads SARIF to the Security tab nor files an
 issue: findings ride the run page and the uploaded SARIF artifact, and
-per-scan filing waits on the upstream hook (eshu-hq/.github#10).
+per-scan filing is handled by an upstream hook when enabled.
 
 ## Coverage floor
 
 The `race` job fails below `COVERAGE_FLOOR` in `ci.yml`. The floor holds the
-measured #2 baseline (90) and may only rise from here. Never lower it,
+measured baseline (90) and may only rise from here. Never lower it,
 exclude packages silently, or delete assertions to move the number; raise
 it only with real coverable code.

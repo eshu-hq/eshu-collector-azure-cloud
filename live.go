@@ -184,6 +184,7 @@ type liveResourceGraphProvider struct {
 	access ScopeAccess
 }
 
+// NextPage fetches one page of Azure Resource Graph rows with bounded retries.
 func (p *liveResourceGraphProvider) NextPage(
 	ctx context.Context,
 	skipToken string,
@@ -252,6 +253,7 @@ func (p *liveResourceGraphProvider) NextPage(
 	}
 }
 
+// ScopeAccess returns the accumulated partial-access summary for the scope.
 func (p *liveResourceGraphProvider) ScopeAccess(context.Context) ScopeAccess {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -336,6 +338,7 @@ type liveProviderError struct {
 	err                 error
 }
 
+// Error returns the error kind and underlying message, if present.
 func (e liveProviderError) Error() string {
 	if e.err != nil {
 		return string(e.kind) + ": " + e.err.Error()
@@ -343,6 +346,7 @@ func (e liveProviderError) Error() string {
 	return string(e.kind)
 }
 
+// Unwrap returns the underlying error wrapped by this live provider error.
 func (e liveProviderError) Unwrap() error {
 	return e.err
 }
