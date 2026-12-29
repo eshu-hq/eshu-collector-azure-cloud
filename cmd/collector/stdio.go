@@ -17,6 +17,7 @@ import (
 	sdk "github.com/eshu-hq/eshu-sdk/collector"
 	"github.com/eshu-hq/eshu-sdk/collector/marker"
 	"github.com/eshu-hq/eshu-sdk/collector/stdio"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // resultWithMeta carries one SDK host result plus the proof metadata the run
@@ -29,10 +30,11 @@ type resultWithMeta struct {
 }
 
 type sdkRequest struct {
-	ProtocolVersion string         `json:"protocol_version"`
-	Claim           sdk.Claim      `json:"claim"`
-	Contract        sdk.Contract   `json:"contract"`
-	Config          map[string]any `json:"config,omitempty"`
+	ProtocolVersion string            `json:"protocol_version"`
+	Claim           sdk.Claim         `json:"claim"`
+	Contract        sdk.Contract      `json:"contract"`
+	Config          map[string]any    `json:"config,omitempty"`
+	TraceContext    *sdk.TraceContext `json:"trace_context,omitempty"`
 }
 
 // stdioPlan is a parsed SDK host request: everything parseSDKStdio learns
@@ -47,6 +49,8 @@ type stdioPlan struct {
 	live             bool
 	limits           collector.ResourceUse
 	claim            sdk.Claim
+	contract         sdk.Contract
+	traceContext     *sdk.TraceContext
 }
 
 // parseSDKStdio decodes and validates one collector SDK host request. It
@@ -57,20 +61,29 @@ type stdioPlan struct {
 func parseSDKStdio(stdin io.Reader) (stdioPlan, error) {
 	var request sdkRequest
 	if err := stdio.DecodeRequest(stdin, &request); err != nil {
-		return stdioPlan{}, err
+		return stdioPlan{}, fmt.Errorf("%w: %w", errInvalidSDKRequest, err)
 	}
 	if err := stdio.RequireProtocol(request.ProtocolVersion, sdk.ProtocolVersionV1Alpha1); err != nil {
-		return stdioPlan{}, err
+		return stdioPlan{}, fmt.Errorf("%w: %w", errUnsupportedProtocol, err)
+	}
+	if request.TraceContext != nil {
+		if err := request.TraceContext.Validate(); err != nil {
+			return stdioPlan{}, fmt.Errorf("%w: %w", errInvalidTraceContext, err)
+		}
 	}
 	source, ok := nestedMap(request.Config, "source")
 	if !ok {
-		return stdioPlan{}, fmt.Errorf("config %q is required", "source")
+		return stdioPlan{}, fmt.Errorf("%w: config %q is required", errInvalidSourceConfig, "source")
 	}
 	targets, err := parseTargets(source["targets"])
 	if err != nil {
-		return stdioPlan{}, err
+		return stdioPlan{}, fmt.Errorf("%w: %w", errInvalidSourceConfig, err)
 	}
-	plan := stdioPlan{limits: collector.DefaultResourceUse()}
+	plan := stdioPlan{
+		limits:       collector.DefaultResourceUse(),
+		contract:     request.Contract,
+		traceContext: request.TraceContext,
+	}
 	if id, ok := source["collector_instance_id"].(string); ok {
 		plan.collectorID = strings.TrimSpace(id)
 	}
@@ -86,7 +99,7 @@ func parseSDKStdio(stdin io.Reader) (stdioPlan, error) {
 		plan.redactionKeyFile = strings.TrimSpace(keyFile)
 	}
 	if err := applyLimits(&plan.limits, request.Config["limits"]); err != nil {
-		return stdioPlan{}, err
+		return stdioPlan{}, fmt.Errorf("%w: %w", errInvalidLimits, err)
 	}
 	plan.claim = request.Claim
 	if plan.live {
@@ -94,7 +107,7 @@ func parseSDKStdio(stdin io.Reader) (stdioPlan, error) {
 	}
 	pages, err := stringSlice(source["fixture_pages"])
 	if err != nil || len(pages) == 0 {
-		return stdioPlan{}, fmt.Errorf("config %q is required in fixture mode", "source.fixture_pages")
+		return stdioPlan{}, fmt.Errorf("%w: config %q is required in fixture mode", errInvalidSourceConfig, "source.fixture_pages")
 	}
 	plan.fixturePages = pages
 	return plan, nil
@@ -104,6 +117,15 @@ func parseSDKStdio(stdin io.Reader) (stdioPlan, error) {
 // fixture pages are read and collected in fixture mode; live mode reaches the
 // gated seam and fails closed until a read-only adapter is injected.
 func collectStdioPlan(plan stdioPlan) (resultWithMeta, error) {
+	return collectStdioPlanWithTelemetry(context.Background(), plan, nil, nil)
+}
+
+func collectStdioPlanWithTelemetry(
+	ctx context.Context,
+	plan stdioPlan,
+	tracer trace.Tracer,
+	metrics *otelMetrics,
+) (resultWithMeta, error) {
 	key, err := loadKeyFile(plan.redactionKeyFile)
 	if err != nil {
 		return resultWithMeta{}, err
@@ -112,16 +134,16 @@ func collectStdioPlan(plan stdioPlan) (resultWithMeta, error) {
 		// Explicit opt-in reaches the injected live adapter, which requires
 		// an ambient credential plus a host claim the satellite authorizes.
 		// Anything missing fails closed before any provider call.
-		return collectLivePlan(context.Background(), plan, key)
+		return collectLivePlanWithTelemetry(ctx, plan, key, tracer, metrics)
 	}
-	return collectWithPages(context.Background(), plan.collectorID, plan.targets, plan.claim, plan.limits, plan.fixturePages, key)
+	return collectWithPagesWithTelemetry(ctx, plan.collectorID, plan.targets, plan.claim, plan.limits, plan.fixturePages, key, tracer, metrics)
 }
 
 // collectWithPages builds the fixture provider for the targets' single source
 // lane and collects every target authorized by the claim, rendering the SDK
 // host result. Mixed-lane page lists are rejected: one ordered fixture page
 // list carries exactly one lane, exactly like the in-tree binary.
-func collectWithPages(
+func collectWithPagesWithTelemetry(
 	ctx context.Context,
 	collectorID string,
 	targets []collector.TargetConfig,
@@ -129,6 +151,8 @@ func collectWithPages(
 	limits collector.ResourceUse,
 	pages []string,
 	key marker.Key,
+	tracer trace.Tracer,
+	metrics *otelMetrics,
 ) (resultWithMeta, error) {
 	lane, err := singleFixtureLane(targets)
 	if err != nil {
@@ -143,7 +167,7 @@ func collectWithPages(
 	if err != nil {
 		return resultWithMeta{}, err
 	}
-	return collectWithProvider(ctx, collectorID, targets, claim, limits, provider, key)
+	return collectWithProviderWithTelemetry(ctx, collectorID, targets, claim, limits, provider, key, tracer, metrics)
 }
 
 // singleFixtureLane resolves the one source lane a fixture page list serves.
@@ -171,10 +195,10 @@ func singleFixtureLane(targets []collector.TargetConfig) (string, error) {
 	return lane, nil
 }
 
-// collectWithProvider collects every target authorized by the claim through
-// the given provider and renders the SDK host result. Facts from all matching
-// targets share the claim's generation.
-func collectWithProvider(
+// collectWithProviderWithTelemetry collects every target authorized by the
+// claim through the given provider and renders the SDK host result. Facts from
+// all matching targets share the claim's generation.
+func collectWithProviderWithTelemetry(
 	ctx context.Context,
 	collectorID string,
 	targets []collector.TargetConfig,
@@ -182,11 +206,19 @@ func collectWithProvider(
 	limits collector.ResourceUse,
 	provider collector.PageProvider,
 	key marker.Key,
+	tracer trace.Tracer,
+	metrics *otelMetrics,
 ) (resultWithMeta, error) {
 	config := collector.Config{CollectorInstanceID: collectorID, Targets: targets}
+	var metricSink collector.Metrics
+	if metrics != nil {
+		metricSink = metrics
+	}
+	factory := instrumentProviderFactory(collector.StaticFixtureFactory(provider), tracer, metrics)
 	source := &collector.Source{
 		Config:          config,
-		ProviderFactory: collector.StaticFixtureFactory(provider),
+		ProviderFactory: factory,
+		Metrics:         metricSink,
 		RedactionKey:    key,
 		Clock:           time.Now,
 	}
@@ -213,20 +245,47 @@ func collectWithProvider(
 // Single-shot mode performs no retries; adopters adding a retry loop bound it
 // with their own budget.
 func runWithTimeout(work func() (resultWithMeta, error), limits collector.ResourceUse) (resultWithMeta, error) {
+	return runWithTimeoutContext(context.Background(), func(context.Context) (resultWithMeta, error) {
+		return work()
+	}, limits)
+}
+
+func runWithTimeoutContext(
+	ctx context.Context,
+	work func(context.Context) (resultWithMeta, error),
+	limits collector.ResourceUse,
+) (resultWithMeta, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	timeout := time.Duration(limits.ClaimTimeoutSeconds) * time.Second
+	if timeout <= 0 {
+		return resultWithMeta{}, fmt.Errorf("claim wall-time bound of %d seconds exceeded", limits.ClaimTimeoutSeconds)
+	}
+	timeoutCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
 	type outcome struct {
 		result resultWithMeta
 		err    error
 	}
 	done := make(chan outcome, 1)
 	go func() {
-		result, err := work()
+		result, err := work(timeoutCtx)
 		done <- outcome{result: result, err: err}
 	}()
-	timeout := time.Duration(limits.ClaimTimeoutSeconds) * time.Second
 	select {
 	case finished := <-done:
 		return finished.result, finished.err
-	case <-time.After(timeout):
+	case <-timeoutCtx.Done():
+		if ctx.Err() != nil {
+			select {
+			case finished := <-done:
+				return finished.result, finished.err
+			case <-time.After(100 * time.Millisecond):
+				return resultWithMeta{}, ctx.Err()
+			}
+		}
 		return resultWithMeta{}, fmt.Errorf("claim wall-time bound of %d seconds exceeded", limits.ClaimTimeoutSeconds)
 	}
 }
@@ -242,27 +301,27 @@ func loadKeyFile(path string) (marker.Key, error) {
 	}
 	material, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
-		return marker.Key{}, fmt.Errorf("read redaction key file: %w", err)
+		return marker.Key{}, fmt.Errorf("%w: read redaction key file: %w", errRedactionKey, err)
 	}
 	key, err := marker.NewKey(material)
 	if err != nil {
-		return marker.Key{}, fmt.Errorf("redaction key: %w", err)
+		return marker.Key{}, fmt.Errorf("%w: redaction key: %w", errRedactionKey, err)
 	}
 	return key, nil
 }
 
 func enforceLimits(result sdk.Result, limits collector.ResourceUse) error {
 	if limits.MaxRecordsPerClaim > 0 && len(result.Facts) > limits.MaxRecordsPerClaim {
-		return fmt.Errorf("claim emitted %d facts past the %d record bound", len(result.Facts), limits.MaxRecordsPerClaim)
+		return fmt.Errorf("%w: claim emitted %d facts past the %d record bound", errLimitExceeded, len(result.Facts), limits.MaxRecordsPerClaim)
 	}
 	if limits.MaxPayloadBytes > 0 {
 		for _, fact := range result.Facts {
 			raw, err := json.Marshal(fact.Payload)
 			if err != nil {
-				return fmt.Errorf("fact payload is not JSON serializable: %w", err)
+				return fmt.Errorf("%w: fact payload is not JSON serializable: %w", errLimitExceeded, err)
 			}
 			if len(raw) > limits.MaxPayloadBytes {
-				return fmt.Errorf("fact payload of %d bytes past the %d byte bound", len(raw), limits.MaxPayloadBytes)
+				return fmt.Errorf("%w: fact payload of %d bytes past the %d byte bound", errLimitExceeded, len(raw), limits.MaxPayloadBytes)
 			}
 		}
 	}
@@ -372,6 +431,22 @@ func applyLimits(limits *collector.ResourceUse, raw any) error {
 		if value > 0 {
 			*assign = int(value)
 		}
+	}
+	resultCap := 0
+	for _, key := range []string{"max_result_bytes", "max_page_bytes"} {
+		value, err := int64Field(fields, key)
+		if err != nil {
+			return err
+		}
+		if value < 0 {
+			return fmt.Errorf("limits.%s must be non-negative (0 selects defaults)", key)
+		}
+		if value > 0 && (resultCap == 0 || int(value) < resultCap) {
+			resultCap = int(value)
+		}
+	}
+	if resultCap > 0 {
+		limits.MaxResultBytes = resultCap
 	}
 	return nil
 }

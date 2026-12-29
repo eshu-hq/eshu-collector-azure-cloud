@@ -13,8 +13,8 @@
 //
 // Core keeps admission, identity, projection, persistence, and recovery. This
 // module vendors no core-owned package: besides the published SDK contracts
-// (collector, factschema), the standard library, and yaml for its own
-// manifest document, it imports only the official Azure SDK modules the live
-// transport needs (azcore, azidentity, armresourcegraph, armresources),
-// pinned in go.mod.
+// (collector, factschema, otel, runtimecontract), OpenTelemetry APIs used by
+// cmd/collector, the standard library, and yaml for its own manifest document,
+// it imports only the official Azure SDK modules the live transport needs
+// (azcore, azidentity, armresourcegraph, armresources), pinned in go.mod.
 package collector

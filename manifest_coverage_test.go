@@ -32,6 +32,9 @@ func TestManifestDocumentDecodesShippedContract(t *testing.T) {
 			t.Errorf("embedded manifest omits emitted kind %q", kind)
 		}
 	}
+	if manifest.Spec.Telemetry.MetricsPrefix != "eshu_dp_azure_" {
+		t.Errorf("embedded manifest telemetry.metricsPrefix = %q, want %q", manifest.Spec.Telemetry.MetricsPrefix, "eshu_dp_azure_")
+	}
 }
 
 func TestManifestContractMatchesManifestDocument(t *testing.T) {

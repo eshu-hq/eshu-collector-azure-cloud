@@ -25,14 +25,23 @@ type Health struct {
 	Warnings int `json:"warnings"`
 }
 
-// ResourceUse bounds one collection run: record, payload-byte, and wall-time
-// budgets. A run that outgrows a budget fails instead of emitting late or
-// unbounded evidence.
+// DefaultMaxResultBytes is the default cap on the JSON-encoded collector
+// Result written to stdout (16 MiB). Attaching Result.Telemetry is checked
+// against this cap; if telemetry pushes the encoded Result past the cap,
+// telemetry is dropped with a canonical stderr warning so facts survive.
+const DefaultMaxResultBytes = 16 * 1024 * 1024
+
+// ResourceUse bounds one collection run: record, payload-byte, encoded result,
+// and wall-time budgets. A run that outgrows a budget fails instead of
+// emitting late or unbounded evidence.
 type ResourceUse struct {
 	// MaxRecordsPerClaim bounds facts per claim (0 selects the default bound).
 	MaxRecordsPerClaim int `json:"max_records_per_claim"`
 	// MaxPayloadBytes bounds payload bytes per fact (0 selects the default).
 	MaxPayloadBytes int `json:"max_payload_bytes"`
+	// MaxResultBytes bounds the JSON-encoded SDK Result written to stdout
+	// (0 selects the default).
+	MaxResultBytes int `json:"max_result_bytes,omitempty"`
 	// ClaimTimeoutSeconds bounds one claim's wall time (0 selects the default).
 	ClaimTimeoutSeconds int `json:"claim_timeout_seconds"`
 }
@@ -42,6 +51,7 @@ func DefaultResourceUse() ResourceUse {
 	return ResourceUse{
 		MaxRecordsPerClaim:  10000,
 		MaxPayloadBytes:     1048576,
+		MaxResultBytes:      DefaultMaxResultBytes,
 		ClaimTimeoutSeconds: 300,
 	}
 }

@@ -25,4 +25,12 @@
 // fails closed until a read-only adapter is injected. No default code path and
 // no test issues a live Azure request. Credentials are referenced by NAME
 // only; a credential value or name is never read from config and never logged.
+//
+// Telemetry and logging follow the Eshu SDK OpenTelemetry contract
+// (github.com/eshu-hq/eshu-sdk/otel): in-process eshu_dp_azure_* counters and
+// explicit-bucket duration histograms relay through collector.Result.Telemetry,
+// azure_cloud.collect and azure_cloud.fetch spans join host W3C traceparent
+// context (from req.TraceContext or TRACEPARENT/TRACESTATE) with bounded OTLP
+// flush, and canonical structured JSON logs write strictly to stderr so stdout
+// remains pure collector.Result JSON.
 package main

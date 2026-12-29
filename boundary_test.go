@@ -25,6 +25,12 @@ func TestImportBoundaryRejectsCoreAndCrossCollectorImports(t *testing.T) {
 		modulePath(t),
 		"github.com/eshu-hq/eshu-sdk/collector",
 		"github.com/eshu-hq/eshu-sdk/factschema",
+		"github.com/eshu-hq/eshu-sdk/otel",
+		"github.com/eshu-hq/eshu-sdk/runtimecontract",
+		"go.opentelemetry.io/otel",
+		// Direct logr.Discard() binding silences OpenTelemetry's default
+		// plain-text stdr stderr logger before any OTLP exporter runs.
+		"github.com/go-logr/logr",
 		// Live transport only: the official Azure SDK modules, pinned in
 		// go.mod. No core-owned or cross-collector imports ride along.
 		"github.com/Azure/azure-sdk-for-go/sdk",
