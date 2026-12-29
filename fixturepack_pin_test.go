@@ -15,18 +15,19 @@ import (
 	"github.com/eshu-hq/eshu-sdk/factschema/fixturepack"
 )
 
-// pinnedCollectorVersion and pinnedFactschemaVersion record the immutable
-// contract pins this satellite builds against. They mirror go.mod; the test
-// below keeps the two from drifting so a dependency bump is always deliberate
-// and recorded in the handoff.
+// pinned*Version constants record the immutable SDK contract pins this
+// satellite builds against. They mirror go.mod; the test below keeps them from
+// drifting so a dependency bump is always deliberate.
 const (
-	pinnedCollectorVersion  = "v0.3.0"
-	pinnedFactschemaVersion = "v0.2.0"
+	pinnedCollectorVersion       = "v0.5.0"
+	pinnedFactschemaVersion      = "v0.2.0"
+	pinnedOtelVersion            = "v0.1.0"
+	pinnedRuntimeContractVersion = "v0.5.0"
 )
 
 // TestPinnedContractVersions proves the module pins the exact immutable SDK
-// versions the port was proven against. A bump must update both go.mod and
-// these constants together.
+// versions and uses zero replace directives. A bump must update both go.mod
+// and these constants together.
 func TestPinnedContractVersions(t *testing.T) {
 	t.Parallel()
 
@@ -34,12 +35,20 @@ func TestPinnedContractVersions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	text := string(raw)
 	for _, want := range []string{
 		"github.com/eshu-hq/eshu-sdk/collector " + pinnedCollectorVersion,
 		"github.com/eshu-hq/eshu-sdk/factschema " + pinnedFactschemaVersion,
+		"github.com/eshu-hq/eshu-sdk/otel " + pinnedOtelVersion,
+		"github.com/eshu-hq/eshu-sdk/runtimecontract " + pinnedRuntimeContractVersion,
 	} {
-		if !strings.Contains(string(raw), want) {
+		if !strings.Contains(text, want) {
 			t.Errorf("go.mod lacks the pinned contract %q", want)
+		}
+	}
+	for _, line := range strings.Split(text, "\n") {
+		if strings.HasPrefix(strings.TrimSpace(line), "replace") {
+			t.Errorf("go.mod must not contain replace directives: %q", line)
 		}
 	}
 }

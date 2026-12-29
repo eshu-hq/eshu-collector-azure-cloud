@@ -14,6 +14,7 @@ import (
 
 	collector "github.com/eshu-hq/eshu-collector-azure-cloud"
 	sdk "github.com/eshu-hq/eshu-sdk/collector"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // validateResult derives the SDK host contract from the shipped component
@@ -21,10 +22,10 @@ import (
 func validateResult(result sdk.Result) error {
 	contract, err := collector.ManifestContract()
 	if err != nil {
-		return fmt.Errorf("load manifest contract: %w", err)
+		return fmt.Errorf("%w: load manifest contract: %w", errResultValidation, err)
 	}
 	if _, err := sdk.NewValidator(contract).ValidateResult(result); err != nil {
-		return fmt.Errorf("collected result fails the SDK contract: %w", err)
+		return fmt.Errorf("%w: collected result fails the SDK contract: %w", errResultValidation, err)
 	}
 	return nil
 }
@@ -54,6 +55,16 @@ type localOptions struct {
 // claim and renders the SDK host result. It never calls Azure. The live
 // opt-in reaches the gated seam and fails closed.
 func collectLocal(opts localOptions, limits collector.ResourceUse) (resultWithMeta, error) {
+	return collectLocalWithTelemetry(context.Background(), opts, limits, nil, nil)
+}
+
+func collectLocalWithTelemetry(
+	ctx context.Context,
+	opts localOptions,
+	limits collector.ResourceUse,
+	tracer trace.Tracer,
+	metrics *otelMetrics,
+) (resultWithMeta, error) {
 	if opts.live {
 		return resultWithMeta{}, collector.ErrLiveProviderGated
 	}
@@ -66,10 +77,10 @@ func collectLocal(opts localOptions, limits collector.ResourceUse) (resultWithMe
 	// host protocol, which sends one claim per scope); silently skipping
 	// configured targets would corrupt the proof.
 	if len(targets) != 1 {
-		return resultWithMeta{}, fmt.Errorf("local fixture mode collects exactly one target per invocation, got %d", len(targets))
+		return resultWithMeta{}, fmt.Errorf("%w: local fixture mode collects exactly one target per invocation, got %d", errInvalidSourceConfig, len(targets))
 	}
 	if len(opts.pages) == 0 {
-		return resultWithMeta{}, fmt.Errorf("at least one fixture page is required")
+		return resultWithMeta{}, fmt.Errorf("%w: at least one fixture page is required", errInvalidSourceConfig)
 	}
 	key, err := loadKeyFile(opts.redactionKeyFile)
 	if err != nil {
@@ -81,10 +92,10 @@ func collectLocal(opts localOptions, limits collector.ResourceUse) (resultWithMe
 	}
 	config := collector.Config{CollectorInstanceID: opts.collectorID, Targets: targets}
 	if err := config.Validate(); err != nil {
-		return resultWithMeta{}, err
+		return resultWithMeta{}, fmt.Errorf("%w: %w", errInvalidSourceConfig, err)
 	}
 	claim := fixtureClaim(opts.collectorID, targets, opts.generationID)
-	return collectWithProvider(context.Background(), opts.collectorID, targets, claim, limits, provider, key)
+	return collectWithProviderWithTelemetry(ctx, opts.collectorID, targets, claim, limits, provider, key, tracer, metrics)
 }
 
 // localTargets decodes the --targets JSON array, defaulting to the parity

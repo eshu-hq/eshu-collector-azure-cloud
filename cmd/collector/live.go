@@ -14,6 +14,7 @@ import (
 
 	collector "github.com/eshu-hq/eshu-collector-azure-cloud"
 	"github.com/eshu-hq/eshu-sdk/collector/marker"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // newLiveProviderFactory builds the read-only live Resource Graph provider
@@ -74,6 +75,16 @@ func singleLiveCredentialRef(targets []collector.TargetConfig) (string, error) {
 // authorization happens inside Source.Collect before any provider call, so an
 // unauthorized or stale claim fails closed without touching the transport.
 func collectLivePlan(ctx context.Context, plan stdioPlan, key marker.Key) (resultWithMeta, error) {
+	return collectLivePlanWithTelemetry(ctx, plan, key, nil, nil)
+}
+
+func collectLivePlanWithTelemetry(
+	ctx context.Context,
+	plan stdioPlan,
+	key marker.Key,
+	tracer trace.Tracer,
+	metrics *otelMetrics,
+) (resultWithMeta, error) {
 	config := collector.Config{CollectorInstanceID: plan.collectorID, Targets: plan.targets}
 	// The host claim authorizes before any adapter exists: an unauthorized or
 	// stale claim fails closed with no credential resolved and no transport
@@ -90,9 +101,18 @@ func collectLivePlan(ctx context.Context, plan stdioPlan, key marker.Key) (resul
 	if err != nil {
 		return resultWithMeta{}, err
 	}
+	var metricSink collector.Metrics
+	if metrics != nil {
+		metricSink = metrics
+		if liveFactory, ok := factory.(collector.LiveProviderFactory); ok && liveFactory.Metrics == nil {
+			liveFactory.Metrics = metrics
+			factory = liveFactory
+		}
+	}
 	source := &collector.Source{
 		Config:          config,
-		ProviderFactory: factory,
+		ProviderFactory: instrumentProviderFactory(factory, tracer, metrics),
+		Metrics:         metricSink,
 		RedactionKey:    key,
 		Clock:           time.Now,
 	}

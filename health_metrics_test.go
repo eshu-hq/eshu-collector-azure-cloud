@@ -24,6 +24,9 @@ func TestDefaultResourceUseBounds(t *testing.T) {
 	if budgets.MaxPayloadBytes != 1048576 {
 		t.Errorf("MaxPayloadBytes = %d, want 1048576", budgets.MaxPayloadBytes)
 	}
+	if budgets.MaxResultBytes != DefaultMaxResultBytes {
+		t.Errorf("MaxResultBytes = %d, want %d", budgets.MaxResultBytes, DefaultMaxResultBytes)
+	}
 	if budgets.ClaimTimeoutSeconds != 300 {
 		t.Errorf("ClaimTimeoutSeconds = %d, want 300", budgets.ClaimTimeoutSeconds)
 	}

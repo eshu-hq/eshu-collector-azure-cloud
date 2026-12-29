@@ -62,6 +62,7 @@ claim, and `config.source`:
 | `redaction_key_file` | No | Empty | Path to read-only key material |
 | `limits.max_records_per_claim` | No | `10000` | Maximum facts in one claim |
 | `limits.max_payload_bytes` | No | `1048576` | Maximum bytes in one fact payload |
+| `limits.max_result_bytes` | No | `16777216` | Maximum bytes in the encoded `stdout` SDK Result (`limits.max_page_bytes` is also accepted; telemetry drops before facts if telemetry pushes past the cap) |
 | `limits.claim_timeout_seconds` | No | `300` | Maximum wall-clock seconds for one claim |
 
 ### Local flags
@@ -77,13 +78,18 @@ claim, and `config.source`:
 | `--live` | `false` | Opt in to live seam (live runs go through `--sdk-stdio`) |
 | `--max-records` | `0` (default) | Max records per claim |
 | `--max-payload-bytes` | `0` (default) | Max payload bytes per fact |
+| `--max-result-bytes` | `0` (default) | Max encoded SDK Result bytes |
 | `--claim-timeout-seconds` | `0` (default) | Claim timeout in seconds |
 | `--sdk-stdio` | `false` | Read one collector SDK host request from stdin |
 
 ### Environment variables
 
-In collection mode, the binary reads no environment variables itself; `seed`
-reads `COLLECTOR_IMAGE_REF` when `--image-ref` is omitted. In live mode only
+In collection mode, telemetry and tracing optionally read OpenTelemetry and
+W3C Trace Context variables (`OTEL_EXPORTER_OTLP_ENDPOINT`,
+`OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_EXPORTER_OTLP_INSECURE=true`,
+`TRACEPARENT`, `TRACESTATE`; all optional and disabled when unset — see
+[Telemetry reference](reference/telemetry.md)). `seed` reads
+`COLLECTOR_IMAGE_REF` when `--image-ref` is omitted. In live mode only
 (`--sdk-stdio` with `"live": true`), `azidentity.NewDefaultAzureCredential(nil)`
 (`cmd/collector/live.go`) reads standard Azure SDK variables matching the
 active credential type:
@@ -130,10 +136,13 @@ schema version `1.0.0`, `reported` confidence):
   returning late or oversized evidence.
 - **Partial visibility:** Unreadable resources or throttled scopes emit an
   `azure_collection_warning` fact instead of pretending coverage is complete.
-- **Stderr health line:** Each run logs effective limits, fixture-only flag,
-  fact/warning counts, last success time and digest, or bounded failure class
-  (never Azure IDs, names, tags, query text, URLs, or credential names).
-  Manifest declares prefix `eshu_dp_azure_`.
+- **Canonical stderr JSON logs and telemetry:** Each run emits canonical JSON
+  logs to `stderr` (`telemetrycontract.NewLogger`) carrying effective limits,
+  fixture-only flag, fact/warning counts, last success time and digest, or
+  closed-set failure classes (never Azure IDs, names, tags, query text, URLs,
+  untrusted stdin, or credential names). In-process `eshu_dp_azure_*` metrics
+  relay through `collector.Result.Telemetry`; see
+  [Telemetry reference](reference/telemetry.md).
 
 ## Troubleshooting
 
@@ -149,8 +158,10 @@ schema version `1.0.0`, `reported` confidence):
 
 | Dependency | Version or contract | Where pinned |
 |---|---|---|
-| `github.com/eshu-hq/eshu-sdk/collector` | `v0.3.0` | [go.mod](../go.mod) |
+| `github.com/eshu-hq/eshu-sdk/collector` | `v0.5.0` | [go.mod](../go.mod) |
 | `github.com/eshu-hq/eshu-sdk/factschema` | `v0.2.0` | [go.mod](../go.mod) |
+| `github.com/eshu-hq/eshu-sdk/otel` | `v0.1.0` | [go.mod](../go.mod) |
+| `github.com/eshu-hq/eshu-sdk/runtimecontract` | `v0.5.0` | [go.mod](../go.mod) |
 | Host protocol | `collector-sdk/v1alpha1`, `process` adapter | [manifest.yaml](../manifest.yaml) |
 | Eshu core compatibility | `>=0.0.5 <0.2.0` | [manifest.yaml](../manifest.yaml) |
 | Producer identity | `dev.eshu.collector.azure-cloud`, version `0.2.0` | [manifest.yaml](../manifest.yaml) |

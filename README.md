@@ -78,12 +78,14 @@ happens next.
 
 ## Environment variables
 
-In collection mode, the collector binary reads no environment
-variables itself: local options are CLI flags on `cmd/collector`,
-and live opt-in is set through `config.source.live: true` in the
-`--sdk-stdio` host request. The `seed` subcommand reads
-`COLLECTOR_IMAGE_REF` when `--image-ref` is omitted. In live mode
-only, `azidentity.NewDefaultAzureCredential`
+In collection mode, local options are CLI flags on `cmd/collector` and live
+opt-in is set through `config.source.live: true` in the `--sdk-stdio` host
+request. Telemetry and tracing read the standard OpenTelemetry variables
+(`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_PROTOCOL`,
+`OTEL_EXPORTER_OTLP_INSECURE`, `TRACEPARENT`, `TRACESTATE`; all optional and
+disabled by default — see [Telemetry reference](docs/reference/telemetry.md)).
+The `seed` subcommand reads `COLLECTOR_IMAGE_REF` when `--image-ref` is
+omitted. In live mode only, `azidentity.NewDefaultAzureCredential`
 (in `cmd/collector/live.go`) resolves the ambient workload identity
 and reads the standard Azure SDK credential variables when the
 matching credential type is used (system-assigned managed identity
@@ -127,6 +129,7 @@ template.
 |---|---|
 | [Deployment guide](docs/deployment.md) | Quickstart, install, config, flags, env vars, facts, troubleshooting, and release |
 | [Azure read-only permissions](docs/reference/azure-readonly-permissions.md) | Least-privilege Azure RBAC role, scope mapping, and custom role JSON |
+| [Telemetry reference](docs/reference/telemetry.md) | `BootstrapCollector`, `eshu_dp_azure_*` metrics, spans, W3C tracing, canonical `stderr` JSON logs, and OTLP env vars |
 | [Contributing](CONTRIBUTING.md) | Local `make ci` checks, CI lanes, and coverage floor |
 
 For the broader platform docs, see the central
