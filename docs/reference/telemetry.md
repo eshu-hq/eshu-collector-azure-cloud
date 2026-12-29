@@ -61,7 +61,12 @@ declare explicit seconds bucket boundaries:
 | `eshu_dp_azure_warnings_total` | Counter | `{warning}` | `scope_kind`, `source_lane`, `reason` |
 | `eshu_dp_azure_collect_duration_seconds` | Histogram | `s` | `mode`, `outcome` |
 | `eshu_dp_azure_fetch_duration_seconds` | Histogram | `s` | `source_lane`, `operation`, `status_class` |
-| `eshu_dp_azure_freshness_lag_seconds` | Histogram | `s` | `scope_kind`, `source_lane` |
+| `eshu_dp_azure_freshness_lag_seconds` | Histogram (reserved, unemitted) | `s` | `scope_kind`, `source_lane` |
+
+> **Reserved metric note:** `eshu_dp_azure_freshness_lag_seconds` is registered
+> on `collector.Metrics` (`RecordFreshnessLag`) and reserved for future
+> provider snapshot-freshness observations. Current production collection paths
+> do not emit it in `collector.Result.Telemetry`.
 
 ### Closed-set label allowlists
 
@@ -131,5 +136,10 @@ default `16777216` bytes / 16 MiB, or `--max-result-bytes` in local mode)
   unsupported, the collector emits a bounded `WARN` (`otlp_config_invalid`) to
   `stderr` without echoing the value and continues with in-process telemetry
   only.
+- **Silenced OpenTelemetry global diagnostics:** Before OTLP exporter
+  initialization, the collector binds `otel.SetLogger(logr.Discard())` and a
+  discarding `otel.SetErrorHandler` so OpenTelemetry internal diagnostics (such
+  as refused OTLP endpoint URLs or unreadable TLS certificate paths) never
+  write plain-text lines or secrets to `stderr`.
 - **Pure `stdout`:** `stdout` emits only the validated `collector.Result` JSON
   envelope; all diagnostics, warnings, and health snapshots go to `stderr`.

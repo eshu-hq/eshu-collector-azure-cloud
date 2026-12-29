@@ -143,7 +143,7 @@ func runWithOptions(
 				Contract:        plan.contract,
 				TraceContext:    plan.traceContext,
 			}
-			scopeKind, sourceLane = firstTargetTelemetryDims(plan.targets)
+			scopeKind, sourceLane = claimTargetTelemetryDims(plan.collectorID, plan.targets, plan.claim)
 		}
 	} else {
 		localOpts = localOptions{
@@ -158,8 +158,8 @@ func runWithOptions(
 		if !localOpts.live {
 			monitor.MarkFixtureOnly()
 		}
-		if parsedTargets, parseErr := localTargets(localOpts.targetsJSON); parseErr == nil {
-			scopeKind, sourceLane = firstTargetTelemetryDims(parsedTargets)
+		if parsedTargets, parseErr := localTargets(localOpts.targetsJSON); parseErr == nil && len(parsedTargets) == 1 {
+			scopeKind, sourceLane = targetTelemetryDims(parsedTargets[0])
 		}
 	}
 
@@ -252,15 +252,26 @@ func runWithOptions(
 	return err
 }
 
-func firstTargetTelemetryDims(targets []collector.TargetConfig) (string, string) {
-	if len(targets) == 0 {
+func claimTargetTelemetryDims(collectorID string, targets []collector.TargetConfig, claim sdk.Claim) (string, string) {
+	source := &collector.Source{
+		Config: collector.Config{
+			CollectorInstanceID: collectorID,
+			Targets:             targets,
+		},
+	}
+	target, err := source.AuthorizeClaim(claim)
+	if err != nil {
 		return "", ""
 	}
-	lane := strings.TrimSpace(targets[0].SourceLane)
+	return targetTelemetryDims(target)
+}
+
+func targetTelemetryDims(target collector.TargetConfig) (string, string) {
+	lane := strings.TrimSpace(target.SourceLane)
 	if lane == "" {
 		lane = collector.SourceLaneResourceGraph
 	}
-	return targets[0].ScopeKind, lane
+	return target.ScopeKind, lane
 }
 
 func resolveLocalPages(pagesVal, inputVal string, pagesSet, inputSet bool) ([]string, error) {

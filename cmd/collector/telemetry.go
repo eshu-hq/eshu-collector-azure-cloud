@@ -20,6 +20,8 @@ import (
 	sdk "github.com/eshu-hq/eshu-sdk/collector"
 	sdkotel "github.com/eshu-hq/eshu-sdk/otel"
 	"github.com/eshu-hq/eshu-sdk/runtimecontract/telemetrycontract"
+	"github.com/go-logr/logr"
+	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/resource"
@@ -115,6 +117,21 @@ func (t *collectorTelemetry) Shutdown(ctx context.Context) {
 	})
 }
 
+var otelGlobalsOnce sync.Once
+
+// silenceOTelGlobals binds a discarding OpenTelemetry internal logger and
+// global error handler once per process before any OTLP exporter is
+// constructed. By default go.opentelemetry.io/otel writes plain-text
+// diagnostics (including raw OTLP endpoint URLs and TLS certificate paths)
+// directly to os.Stderr, which violates the canonical-JSON stderr and
+// zero-secret-echo contracts.
+func silenceOTelGlobals() {
+	otelGlobalsOnce.Do(func() {
+		otel.SetLogger(logr.Discard())
+		otel.SetErrorHandler(otel.ErrorHandlerFunc(func(error) {}))
+	})
+}
+
 func bootstrapCollectorTelemetry(
 	ctx context.Context,
 	req sdk.Request,
@@ -132,6 +149,7 @@ func bootstrapCollectorTelemetry(
 	if writer == nil {
 		writer = io.Discard
 	}
+	silenceOTelGlobals()
 
 	var (
 		tracedCtx     context.Context
