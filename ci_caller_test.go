@@ -14,7 +14,7 @@ import (
 	"testing"
 )
 
-const pinnedReusable = "uses: eshu-hq/.github/.github/workflows/go-collector-ci.yml@4d01ab90baf5dd77c21cc1ee6bdf701332613449 # v2"
+const pinnedReusable = "uses: eshu-hq/.github/.github/workflows/go-collector-ci.yml@84ec542767d3c917279e78f09f7a8b15092ce055 # v3"
 
 func readCIYAML(t *testing.T) string {
 	t.Helper()
@@ -29,7 +29,7 @@ func readCIYAML(t *testing.T) string {
 }
 
 // TestCallerPinsReusableSHA keeps a moved tag from changing what CI
-// executes: the lanes job must name the exact v2 commit, never the tag.
+// executes: the lanes job must name the exact v3 commit, never the tag.
 func TestCallerPinsReusableSHA(t *testing.T) {
 	t.Parallel()
 	if text := readCIYAML(t); !strings.Contains(text, pinnedReusable) {

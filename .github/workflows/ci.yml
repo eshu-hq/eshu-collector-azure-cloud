@@ -8,8 +8,8 @@ name: ci
 #
 # Lane bodies run from the pinned eshu-hq/.github reusable (issue #4). The
 # caller keeps the changes path-filter and the ci-complete aggregator, so
-# the required context name never churns; only the bodies moved. Pinned to
-# the v2 merge commit the selftest callers proved green, never the tag.
+# the required context name never churns; only the bodies moved. Pinned by
+# peeled commit SHA on the `uses:` line below, never the tag.
 #
 # Coverage notes: the ported collector holds real coverable statements, so
 # coverage-floor ratcheted from 0 to the measured 76 and now to 90 (#2) and
@@ -123,7 +123,7 @@ jobs:
     needs: [changes]
     # No timeout-minutes: the schema forbids it on reusable-call jobs. Each
     # inner lane carries its own timeout, which bounds this job.
-    uses: eshu-hq/.github/.github/workflows/go-collector-ci.yml@4d01ab90baf5dd77c21cc1ee6bdf701332613449 # v2
+    uses: eshu-hq/.github/.github/workflows/go-collector-ci.yml@84ec542767d3c917279e78f09f7a8b15092ce055 # v3
     with:
       module: azure-cloud
       go-version-file: go.mod
