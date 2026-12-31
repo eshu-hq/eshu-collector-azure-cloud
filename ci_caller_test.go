@@ -157,6 +157,15 @@ func TestCallerWiresConformanceCommandAndFixtures(t *testing.T) {
 	}
 }
 
+// TestCallerGosecFailsOnFindings keeps the gosec gate blocking: findings must
+// fail red on pull requests, pushes, and scheduled sweeps alike.
+func TestCallerGosecFailsOnFindings(t *testing.T) {
+	t.Parallel()
+	if text := readCIYAML(t); !strings.Contains(text, "gosec-fail-on-findings: true") {
+		t.Error("ci.yml lacks `gosec-fail-on-findings: true`: gosec findings must fail the lane")
+	}
+}
+
 // TestAggregatorFailsRed keeps the aggregator honest: only success and
 // skipped lanes pass ci-complete, so failing or cancelled lanes fail it.
 func TestAggregatorFailsRed(t *testing.T) {

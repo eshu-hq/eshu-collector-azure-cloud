@@ -158,10 +158,10 @@ schema version `1.0.0`, `reported` confidence):
 
 | Dependency | Version or contract | Where pinned |
 |---|---|---|
-| `github.com/eshu-hq/eshu-sdk/collector` | `v0.6.1-0.20261231032834-2202b6d45a55` | [go.mod](../go.mod) |
+| `github.com/eshu-hq/eshu-sdk/collector` | `v0.6.1` | [go.mod](../go.mod) |
 | `github.com/eshu-hq/eshu-sdk/factschema` | `v0.4.0` | [go.mod](../go.mod) |
 | `github.com/eshu-hq/eshu-sdk/otel` | `v0.1.0` | [go.mod](../go.mod) |
-| `github.com/eshu-hq/eshu-sdk/runtimecontract` | `v0.5.0` | [go.mod](../go.mod) |
+| `github.com/eshu-hq/eshu-sdk/runtimecontract` | `v0.6.1` | [go.mod](../go.mod) |
 | Host protocol | `collector-sdk/v1alpha1`, `process` adapter | [manifest.yaml](../manifest.yaml) |
 | Eshu core compatibility | `>=0.0.5 <0.2.0` | [manifest.yaml](../manifest.yaml) |
 | Producer identity | `dev.eshu.collector.azure-cloud`, version `0.2.0` | [manifest.yaml](../manifest.yaml) |
