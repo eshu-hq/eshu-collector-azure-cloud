@@ -19,7 +19,7 @@ import (
 const (
 	metricClaimsTotal            = "eshu_dp_azure_claims_total"
 	metricAPICallsTotal          = "eshu_dp_azure_api_calls_total"
-	metricSkipTokenResumesTotal  = "eshu_dp_azure_skip_token_resumes_total"
+	metricSkipTokenResumesTotal  = "eshu_dp_azure_skip_token_resumes_total" // #nosec G101 -- OpenTelemetry metric name constant for Azure Resource Graph pagination resumes, not a credential value
 	metricFactsEmittedTotal      = "eshu_dp_azure_facts_emitted_total"
 	metricWarningsTotal          = "eshu_dp_azure_warnings_total"
 	metricCollectDurationSeconds = "eshu_dp_azure_collect_duration_seconds"

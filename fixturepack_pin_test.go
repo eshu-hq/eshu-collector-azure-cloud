@@ -19,10 +19,10 @@ import (
 // satellite builds against. They mirror go.mod; the test below keeps them from
 // drifting so a dependency bump is always deliberate.
 const (
-	pinnedCollectorVersion       = "v0.6.1-0.20261231032834-2202b6d45a55"
+	pinnedCollectorVersion       = "v0.6.1"
 	pinnedFactschemaVersion      = "v0.4.0"
 	pinnedOtelVersion            = "v0.1.0"
-	pinnedRuntimeContractVersion = "v0.5.0"
+	pinnedRuntimeContractVersion = "v0.6.1"
 )
 
 // TestPinnedContractVersions proves the module pins the exact immutable SDK

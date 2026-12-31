@@ -23,7 +23,7 @@ Job names are frozen because branch protection requires `ci-complete`:
 | `shell` | Shell script changes |
 | `image` | Real build of the collector image, no push |
 | `govulncheck` | Dependency changes, pushes to `main`, weekly schedule |
-| `gosec` | Go or dependency changes, pushes to `main`, weekly schedule; findings fail red on schedule, advisory on PRs |
+| `gosec` | Go or dependency changes, pushes to `main`, weekly schedule; findings fail red |
 | `actionlint` | Workflow changes, pushes to `main`, weekly schedule |
 | `docs-check` | Always (including docs-only PRs) |
 | `public-hygiene` | Always (including docs-only PRs) |
