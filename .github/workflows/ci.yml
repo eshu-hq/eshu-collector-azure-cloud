@@ -1,25 +1,25 @@
 name: ci
 
-# Org gate contract for eshu-hq collector repos (epic #1): stable job names
-# lint/test/race/shell/image, a changes path-filter, govulncheck and
-# gosec scans, and a ci-complete aggregator. ci-complete is the only context
-# the main ruleset requires. No static gates: lanes judge the code itself,
-# except the 500-line .go file cap (plain wc -l step in the reusable lint).
+# Org gate contract for eshu-hq collector repos: stable job names
+# lint/test/race/shell/image/conformance, a changes path-filter, govulncheck
+# and gosec scans, docs-check, public-hygiene, and a ci-complete aggregator.
+# ci-complete is the only context the main ruleset requires. No static gates:
+# lanes judge the code itself, except the 500-line .go file cap (plain wc -l
+# step in the reusable lint).
 #
-# Lane bodies run from the pinned eshu-hq/.github reusable (issue #4). The
+# Lane bodies run from the pinned eshu-hq/.github reusable workflow. The
 # caller keeps the changes path-filter and the ci-complete aggregator, so
 # the required context name never churns; only the bodies moved. Pinned by
 # peeled commit SHA on the `uses:` line below, never the tag.
 #
-# Coverage notes: the ported collector holds real coverable statements, so
-# coverage-floor ratcheted from 0 to the measured 76 and now to 90 (#2) and
+# Coverage notes: the collector holds real coverable statements, so
+# coverage-floor ratcheted from 0 to the measured 76 and then to 90 and
 # may only rise toward 100 from here; never lower it or delete assertions
 # to move it.
 #
 # Image note: the Dockerfile builds the actual collector, so run-image follows
 # the image filter and the lane runs a real build (no push) through the
-# reusable. #3 closed on the first build proof (local digest recorded in the
-# port handoff; the manifest re-pins on the first registry push).
+# reusable. The manifest re-pins on the first registry push.
 on:
   pull_request:
   push:
@@ -73,15 +73,16 @@ jobs:
               # Go lanes exactly like a source change.
               - 'manifest.yaml'
             fixtures:
-              # Every entry is test-consumed (grep-proven): testdata/** pages
-              # are read by collector_test.go, collector_coverage_test.go,
-              # pages_test.go, conformance_test.go, lanes_test.go,
+              # Every entry is test-consumed: testdata/** pages and conformance
+              # fixtures are read by collector_test.go, collector_coverage_test.go,
+              # pages_test.go, conformance_test.go,
+              # producer_fixture_conformance_test.go, lanes_test.go,
               # cmd/collector/main_test.go, and
               # cmd/collector/stdio_live_test.go; **/*.json covers the
-              # testdata pages plus grant.example.json (grant_test.go) and
+              # testdata files plus grant.example.json (grant_test.go) and
               # config.example.json (cmd/collector/local_stdio_coverage_test.go). Each
-              # future entry MUST be test-consumed (grep-proven) before it is
-              # relied on.
+              # future entry MUST be test-consumed before it is relied on.
+              - 'testdata/**'
               - '**/testdata/**'
               - '**/*.json'
             shell:
@@ -110,6 +111,7 @@ jobs:
               - '!go.mod'
               - '!go.sum'
               - '!.golangci.yml'
+              - '!testdata/**'
               - '!**/testdata/**'
               - '!**/*.json'
               - '!manifest.yaml'
@@ -123,7 +125,7 @@ jobs:
     needs: [changes]
     # No timeout-minutes: the schema forbids it on reusable-call jobs. Each
     # inner lane carries its own timeout, which bounds this job.
-    uses: eshu-hq/.github/.github/workflows/go-collector-ci.yml@84ec542767d3c917279e78f09f7a8b15092ce055 # v3
+    uses: eshu-hq/.github/.github/workflows/go-collector-ci.yml@343f038577d14aee2ea588ee4b85827cc0467a9c # v3
     with:
       module: azure-cloud
       go-version-file: go.mod
@@ -132,7 +134,7 @@ jobs:
       # across tags, and this move must neither downgrade nor silently
       # upgrade a scanner. (gosec stays at v2.30.0, newer than the default;
       # shellcheck has no version input: the reusable pins its action by
-      # SHA, which the v2 pin freezes.)
+      # SHA, which the v3 pin freezes.)
       golangci-lint-version: v2.13.0
       govulncheck-version: v1.9.0
       gosec-version: v2.30.0
@@ -140,19 +142,20 @@ jobs:
       actionlint-sha256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
       run-lint: ${{ github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.misc == 'true' || needs.changes.outputs.workflow == 'true' }}
       run-test: ${{ github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.fixtures == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.misc == 'true' || needs.changes.outputs.workflow == 'true' }}
+      run-conformance: ${{ github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.fixtures == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.misc == 'true' || needs.changes.outputs.workflow == 'true' }}
+      conformance-command: 'go test ./... -run TestProducerFixtureConformance -count=1'
       run-race: ${{ github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.misc == 'true' || needs.changes.outputs.workflow == 'true' }}
       run-shell: ${{ github.event_name != 'pull_request' || needs.changes.outputs.shell == 'true' || needs.changes.outputs.workflow == 'true' }}
       # Filter-only (see the image note above): the Dockerfile builds the
       # actual collector, so any Dockerfile or cmd change runs a real
       # image build (no push) in the lane.
       run-image: ${{ needs.changes.outputs.image == 'true' }}
-      # No boundary gate in this repo; the port (#2) owns its definition.
+      # Boundary tests run inside the standard go test lane.
       run-boundary: false
       run-govulncheck: ${{ github.event_name != 'pull_request' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.workflow == 'true' }}
       run-gosec: ${{ github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.workflow == 'true' }}
-      # Preserve advisory-always per epic #1's advisory-until-measured rule:
-      # gosec findings stay triage-in-the-open on PRs and fail red only on
-      # the scheduled sweep, now that this repo ships real code to scan.
+      # Preserve advisory-always until measured: gosec findings stay
+      # triage-in-the-open on PRs and fail red only on the scheduled sweep.
       gosec-fail-on-findings: false
       run-actionlint: ${{ github.event_name != 'pull_request' || needs.changes.outputs.workflow == 'true' }}
 

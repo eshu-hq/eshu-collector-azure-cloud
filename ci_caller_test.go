@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 eshu-hq
 
-// Contract test for the thin reusable caller in .github/workflows/ci.yml
-// (issue #4): the lane bodies live in the pinned eshu-hq/.github reusable,
-// so this file pins the caller-side wiring that must not drift — the exact
-// reusable SHA, the required ci-complete context, the coverage floor #2 owns,
-// and the filter-only image gate #3 owns.
+// Contract test for the thin reusable caller in .github/workflows/ci.yml:
+// the lane bodies live in the pinned eshu-hq/.github reusable, so this file
+// pins the caller-side wiring that must not drift — the exact reusable SHA,
+// the required ci-complete context, the coverage floor, the producer
+// conformance gate, and the filter-only image gate.
 package collector
 
 import (
@@ -14,7 +14,7 @@ import (
 	"testing"
 )
 
-const pinnedReusable = "uses: eshu-hq/.github/.github/workflows/go-collector-ci.yml@84ec542767d3c917279e78f09f7a8b15092ce055 # v3"
+const pinnedReusable = "uses: eshu-hq/.github/.github/workflows/go-collector-ci.yml@343f038577d14aee2ea588ee4b85827cc0467a9c # v3"
 
 func readCIYAML(t *testing.T) string {
 	t.Helper()
@@ -118,6 +118,7 @@ func TestImageLaneBuildsOnFilter(t *testing.T) {
 var retiredGates = map[string]string{
 	"run-lint":        "${{ github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.misc == 'true' || needs.changes.outputs.workflow == 'true' }}",
 	"run-test":        "${{ github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.fixtures == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.misc == 'true' || needs.changes.outputs.workflow == 'true' }}",
+	"run-conformance": "${{ github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.fixtures == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.misc == 'true' || needs.changes.outputs.workflow == 'true' }}",
 	"run-race":        "${{ github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.misc == 'true' || needs.changes.outputs.workflow == 'true' }}",
 	"run-shell":       "${{ github.event_name != 'pull_request' || needs.changes.outputs.shell == 'true' || needs.changes.outputs.workflow == 'true' }}",
 	"run-boundary":    "false",
@@ -132,10 +133,26 @@ var retiredGates = map[string]string{
 func TestLaneGatesMirrorRetiredConditions(t *testing.T) {
 	t.Parallel()
 	text := readCIYAML(t)
-	for _, input := range []string{"run-lint", "run-test", "run-race", "run-shell", "run-boundary", "run-govulncheck", "run-gosec", "run-actionlint"} {
+	for _, input := range []string{"run-lint", "run-test", "run-conformance", "run-race", "run-shell", "run-boundary", "run-govulncheck", "run-gosec", "run-actionlint"} {
 		want := input + ": " + retiredGates[input]
 		if !strings.Contains(text, want) {
 			t.Errorf("ci.yml gate drift for %q: want the exact retired line %q", input, want)
+		}
+	}
+}
+
+// TestCallerWiresConformanceCommandAndFixtures keeps the producer-fixture
+// conformance gate active on code and fixture changes.
+func TestCallerWiresConformanceCommandAndFixtures(t *testing.T) {
+	t.Parallel()
+	text := readCIYAML(t)
+	for _, want := range []string{
+		"conformance-command: 'go test ./... -run TestProducerFixtureConformance -count=1'",
+		"\n              - 'testdata/**'\n",
+		"\n              - '!testdata/**'\n",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("ci.yml lacks %q: conformance gate and fixtures filter must stay wired", strings.TrimSpace(want))
 		}
 	}
 }
