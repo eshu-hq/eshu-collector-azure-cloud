@@ -57,7 +57,7 @@ claim, and `config.source`:
 | `targets[].source_uri` | No | `https://management.azure.com/` | Credential-free source address recorded on facts |
 | `targets[].source_lane` | No | `resource_graph` | Read lane (`resource_changes` is fixture-only; `arm_fallback` is not served from fixtures) |
 | `targets[].fencing_token` | No | `1` | Ordering token so a stale run cannot replace newer facts |
-| `fixture_pages` | No | `testdata/resources_page1.json,testdata/resources_page2.json` | Fixture files to read instead of Azure |
+| `fixture_pages` | When `live` is `false` | None (`--pages` defaults to `testdata/resources_page1.json,testdata/resources_page2.json` in local mode) | Fixture files to read instead of Azure |
 | `live` | No | `false` | Explicit opt-in to live Azure reads |
 | `redaction_key_file` | No | Empty | Path to read-only key material |
 | `limits.max_records_per_claim` | No | `10000` | Maximum facts in one claim |
@@ -158,8 +158,8 @@ schema version `1.0.0`, `reported` confidence):
 
 | Dependency | Version or contract | Where pinned |
 |---|---|---|
-| `github.com/eshu-hq/eshu-sdk/collector` | `v0.5.0` | [go.mod](../go.mod) |
-| `github.com/eshu-hq/eshu-sdk/factschema` | `v0.2.0` | [go.mod](../go.mod) |
+| `github.com/eshu-hq/eshu-sdk/collector` | `v0.6.1-0.20261231032834-2202b6d45a55` | [go.mod](../go.mod) |
+| `github.com/eshu-hq/eshu-sdk/factschema` | `v0.4.0` | [go.mod](../go.mod) |
 | `github.com/eshu-hq/eshu-sdk/otel` | `v0.1.0` | [go.mod](../go.mod) |
 | `github.com/eshu-hq/eshu-sdk/runtimecontract` | `v0.5.0` | [go.mod](../go.mod) |
 | Host protocol | `collector-sdk/v1alpha1`, `process` adapter | [manifest.yaml](../manifest.yaml) |

@@ -151,7 +151,12 @@ and
 
 ## Development
 
-Run `make ci` to check a change the way CI does.
+Run `make ci` to run the full local lint, test, and race checks, or run the
+offline producer-fixture conformance check directly:
+
+```bash
+go test ./... -run TestProducerFixtureConformance -count=1
+```
 
 ## Contributing, security, and license
 

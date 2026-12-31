@@ -1,0 +1,507 @@
+{
+  "claim": {
+    "attempt": 1,
+    "collector_kind": "azure",
+    "component_id": "dev.eshu.collector.azure-cloud",
+    "config_handle": "config-handle-conformance-1",
+    "deadline": "2026-06-09T13:00:00Z",
+    "fencing_token": "fence-1",
+    "generation_id": "canonical-generation-593cc86ecb310247",
+    "instance_id": "azure-instance-1",
+    "scope": {
+      "id": "azure:tenant-example-001:subscription:11111111-1111-1111-1111-111111111111:microsoft.compute:eastus:resource_graph",
+      "kind": "subscription"
+    },
+    "source_run_id": "source-run-conformance-1",
+    "source_system": "azure",
+    "work_item_id": "work-item-conformance-1"
+  },
+  "facts": [
+    {
+      "kind": "azure_cloud_relationship",
+      "observed_at": "2000-01-01T00:00:00Z",
+      "payload": {
+        "collector_instance_id": "azure-instance-1",
+        "collector_kind": "azure",
+        "provider_scope_id": "11111111-1111-1111-1111-111111111111",
+        "provider_time": "2026-06-09T11:31:00Z",
+        "redaction_policy_version": "azure-resource-graph-2026-06-09",
+        "relationship_type": "managed_by",
+        "scope_kind": "subscription",
+        "source_arm_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-core/subnets/web",
+        "source_lane": "resource_graph",
+        "source_normalized_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-net/providers/microsoft.network/virtualnetworks/vnet-core/subnets/web",
+        "source_provider_namespace": "microsoft.network",
+        "source_resource_group": "rg-net",
+        "source_resource_type": "microsoft.network/virtualnetworks/subnets",
+        "source_subscription_id": "11111111-1111-1111-1111-111111111111",
+        "support_state": "supported",
+        "target_arm_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-core",
+        "target_normalized_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-net/providers/microsoft.network/virtualnetworks/vnet-core",
+        "target_resource_type": "microsoft.network/virtualnetworks",
+        "target_subscription_id": "11111111-1111-1111-1111-111111111111",
+        "tenant_id": "tenant-example-001"
+      },
+      "schema_version": "1.0.0",
+      "source_confidence": "reported",
+      "source_ref": {
+        "fact_key": "38428e772bb0f69e4e07639908c8f29e93ac6781eaab82f38a29268bb9a8b6bc",
+        "generation_id": "canonical-generation-593cc86ecb310247",
+        "record_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-net/providers/microsoft.network/virtualnetworks/vnet-core/subnets/web|managed_by|/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-net/providers/microsoft.network/virtualnetworks/vnet-core",
+        "scope_id": "azure:tenant-example-001:subscription:11111111-1111-1111-1111-111111111111:microsoft.compute:eastus:resource_graph",
+        "source_system": "azure",
+        "uri": "https://azure.example.test/"
+      },
+      "stable_key": "38428e772bb0f69e4e07639908c8f29e93ac6781eaab82f38a29268bb9a8b6bc"
+    },
+    {
+      "kind": "azure_cloud_resource",
+      "observed_at": "2000-01-01T00:00:00Z",
+      "payload": {
+        "arm_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-app/providers/Microsoft.App/containerApps/orders-api",
+        "collector_instance_id": "azure-instance-1",
+        "collector_kind": "azure",
+        "extension": {
+          "api_version": "2024-03-01",
+          "data": {},
+          "has_identity": false,
+          "managed_by": "",
+          "redacted": true,
+          "redacted_keys": [
+            "template"
+          ],
+          "schema_version": "1.0.0"
+        },
+        "kind": "",
+        "location": "eastus",
+        "normalized_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-app/providers/microsoft.app/containerapps/orders-api",
+        "provider_namespace": "microsoft.app",
+        "provider_scope_id": "11111111-1111-1111-1111-111111111111",
+        "provider_time": "2026-06-09T11:33:00Z",
+        "redaction_policy_version": "azure-resource-graph-2026-06-09",
+        "resource_group": "rg-app",
+        "resource_name": "orders-api",
+        "resource_type": "microsoft.app/containerapps",
+        "scope_kind": "subscription",
+        "sku_class": "",
+        "source_lane": "resource_graph",
+        "subscription_id": "11111111-1111-1111-1111-111111111111",
+        "tags": null,
+        "tenant_id": "tenant-example-001"
+      },
+      "schema_version": "1.0.0",
+      "source_confidence": "reported",
+      "source_ref": {
+        "fact_key": "30a2c233e538442cb2141998ada693ae438f6ac62ac1fbeff694f1422ee13aa7",
+        "generation_id": "canonical-generation-593cc86ecb310247",
+        "record_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-app/providers/microsoft.app/containerapps/orders-api",
+        "scope_id": "azure:tenant-example-001:subscription:11111111-1111-1111-1111-111111111111:microsoft.compute:eastus:resource_graph",
+        "source_system": "azure",
+        "uri": "https://azure.example.test/"
+      },
+      "stable_key": "30a2c233e538442cb2141998ada693ae438f6ac62ac1fbeff694f1422ee13aa7"
+    },
+    {
+      "kind": "azure_cloud_resource",
+      "observed_at": "2000-01-01T00:00:00Z",
+      "payload": {
+        "arm_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-app/providers/Microsoft.Compute/virtualMachines/vm-web-01",
+        "collector_instance_id": "azure-instance-1",
+        "collector_kind": "azure",
+        "extension": {
+          "api_version": "2023-09-01",
+          "data": {
+            "hardwareProfile": {
+              "vmSize": "Standard_D2s_v3"
+            },
+            "osProfile": {
+              "computerName": "vm-web-01"
+            },
+            "provisioningState": "Succeeded"
+          },
+          "has_identity": true,
+          "managed_by": "",
+          "redacted": true,
+          "redacted_keys": [
+            "adminPassword",
+            "connectionString",
+            "customData"
+          ],
+          "schema_version": "1.0.0"
+        },
+        "kind": "",
+        "location": "eastus",
+        "normalized_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-app/providers/microsoft.compute/virtualmachines/vm-web-01",
+        "provider_namespace": "microsoft.compute",
+        "provider_scope_id": "11111111-1111-1111-1111-111111111111",
+        "provider_time": "2026-06-09T11:30:00Z",
+        "redaction_policy_version": "azure-resource-graph-2026-06-09",
+        "resource_group": "rg-app",
+        "resource_name": "vm-web-01",
+        "resource_type": "microsoft.compute/virtualmachines",
+        "scope_kind": "subscription",
+        "sku_class": "Standard",
+        "source_lane": "resource_graph",
+        "subscription_id": "11111111-1111-1111-1111-111111111111",
+        "tags": {
+          "env": "prod",
+          "team": "platform"
+        },
+        "tenant_id": "tenant-example-001"
+      },
+      "schema_version": "1.0.0",
+      "source_confidence": "reported",
+      "source_ref": {
+        "fact_key": "60692c03f6d4a71c9504b047d3dfb14d651747e713a5ba3990d1dbd7294d7b88",
+        "generation_id": "canonical-generation-593cc86ecb310247",
+        "record_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-app/providers/microsoft.compute/virtualmachines/vm-web-01",
+        "scope_id": "azure:tenant-example-001:subscription:11111111-1111-1111-1111-111111111111:microsoft.compute:eastus:resource_graph",
+        "source_system": "azure",
+        "uri": "https://azure.example.test/"
+      },
+      "stable_key": "60692c03f6d4a71c9504b047d3dfb14d651747e713a5ba3990d1dbd7294d7b88"
+    },
+    {
+      "kind": "azure_cloud_resource",
+      "observed_at": "2000-01-01T00:00:00Z",
+      "payload": {
+        "arm_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-dns/providers/Microsoft.Network/dnsZones/example.test/CNAME/api",
+        "collector_instance_id": "azure-instance-1",
+        "collector_kind": "azure",
+        "extension": {
+          "api_version": "2018-05-01",
+          "data": null,
+          "has_identity": false,
+          "managed_by": "",
+          "redacted": false,
+          "redacted_keys": null,
+          "schema_version": "1.0.0"
+        },
+        "kind": "",
+        "location": "global",
+        "normalized_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-dns/providers/microsoft.network/dnszones/example.test/cname/api",
+        "provider_namespace": "microsoft.network",
+        "provider_scope_id": "11111111-1111-1111-1111-111111111111",
+        "provider_time": "2026-06-09T11:32:00Z",
+        "redaction_policy_version": "azure-resource-graph-2026-06-09",
+        "resource_group": "rg-dns",
+        "resource_name": "api",
+        "resource_type": "microsoft.network/dnszones/cname",
+        "scope_kind": "subscription",
+        "sku_class": "",
+        "source_lane": "resource_graph",
+        "subscription_id": "11111111-1111-1111-1111-111111111111",
+        "tags": null,
+        "tenant_id": "tenant-example-001"
+      },
+      "schema_version": "1.0.0",
+      "source_confidence": "reported",
+      "source_ref": {
+        "fact_key": "72f2abf06035dfe23be3e3be50f7bf0d4741a0569bd4a0bc58d6ffc2cde80ed5",
+        "generation_id": "canonical-generation-593cc86ecb310247",
+        "record_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-dns/providers/microsoft.network/dnszones/example.test/cname/api",
+        "scope_id": "azure:tenant-example-001:subscription:11111111-1111-1111-1111-111111111111:microsoft.compute:eastus:resource_graph",
+        "source_system": "azure",
+        "uri": "https://azure.example.test/"
+      },
+      "stable_key": "72f2abf06035dfe23be3e3be50f7bf0d4741a0569bd4a0bc58d6ffc2cde80ed5"
+    },
+    {
+      "kind": "azure_cloud_resource",
+      "observed_at": "2000-01-01T00:00:00Z",
+      "payload": {
+        "arm_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-core/subnets/web",
+        "collector_instance_id": "azure-instance-1",
+        "collector_kind": "azure",
+        "extension": {
+          "api_version": "2023-05-01",
+          "data": {
+            "addressPrefix": "10.0.1.0/24",
+            "provisioningState": "Succeeded"
+          },
+          "has_identity": false,
+          "managed_by": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-core",
+          "redacted": false,
+          "redacted_keys": [],
+          "schema_version": "1.0.0"
+        },
+        "kind": "",
+        "location": "eastus",
+        "normalized_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-net/providers/microsoft.network/virtualnetworks/vnet-core/subnets/web",
+        "provider_namespace": "microsoft.network",
+        "provider_scope_id": "11111111-1111-1111-1111-111111111111",
+        "provider_time": "2026-06-09T11:31:00Z",
+        "redaction_policy_version": "azure-resource-graph-2026-06-09",
+        "resource_group": "rg-net",
+        "resource_name": "web",
+        "resource_type": "microsoft.network/virtualnetworks/subnets",
+        "scope_kind": "subscription",
+        "sku_class": "",
+        "source_lane": "resource_graph",
+        "subscription_id": "11111111-1111-1111-1111-111111111111",
+        "tags": null,
+        "tenant_id": "tenant-example-001"
+      },
+      "schema_version": "1.0.0",
+      "source_confidence": "reported",
+      "source_ref": {
+        "fact_key": "864fe5159836136195355a4686a08b0245ff2d2758df6f04e24bd190deca4654",
+        "generation_id": "canonical-generation-593cc86ecb310247",
+        "record_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-net/providers/microsoft.network/virtualnetworks/vnet-core/subnets/web",
+        "scope_id": "azure:tenant-example-001:subscription:11111111-1111-1111-1111-111111111111:microsoft.compute:eastus:resource_graph",
+        "source_system": "azure",
+        "uri": "https://azure.example.test/"
+      },
+      "stable_key": "864fe5159836136195355a4686a08b0245ff2d2758df6f04e24bd190deca4654"
+    },
+    {
+      "kind": "azure_collection_warning",
+      "observed_at": "2000-01-01T00:00:00Z",
+      "payload": {
+        "collector_instance_id": "azure-instance-1",
+        "collector_kind": "azure",
+        "hidden_resource_count": 0,
+        "message": "unparseable arm id: arm resource id must be absolute: \"not-an-arm-id\"",
+        "outcome": "unsupported",
+        "provider_scope_id": "11111111-1111-1111-1111-111111111111",
+        "resource_family": "microsoft.compute",
+        "retryable": false,
+        "scope_kind": "subscription",
+        "source_lane": "resource_graph",
+        "tenant_id": "tenant-example-001",
+        "warning_kind": "unsupported"
+      },
+      "schema_version": "1.0.0",
+      "source_confidence": "reported",
+      "source_ref": {
+        "fact_key": "49dc3b5a91b20d81c0fdcf9f306aa556eca0e0bb8f72bc9cf8fc1ef41256af1b",
+        "generation_id": "canonical-generation-593cc86ecb310247",
+        "record_id": "unsupported",
+        "scope_id": "azure:tenant-example-001:subscription:11111111-1111-1111-1111-111111111111:microsoft.compute:eastus:resource_graph",
+        "source_system": "azure",
+        "uri": "https://azure.example.test/"
+      },
+      "stable_key": "49dc3b5a91b20d81c0fdcf9f306aa556eca0e0bb8f72bc9cf8fc1ef41256af1b"
+    },
+    {
+      "kind": "azure_dns_record",
+      "observed_at": "2000-01-01T00:00:00Z",
+      "payload": {
+        "collector_instance_id": "azure-instance-1",
+        "collector_kind": "azure",
+        "provider_scope_id": "11111111-1111-1111-1111-111111111111",
+        "provider_time": "2026-06-09T11:32:00Z",
+        "record_name_fingerprint": "redacted:hmac-sha256:54a99054177424319bfb3bfac1017b90ab232c6110cdff80c52044babea5029f",
+        "record_type": "CNAME",
+        "redaction_policy_version": "azure-resource-graph-2026-06-09",
+        "scope_kind": "subscription",
+        "source_lane": "resource_graph",
+        "target_count": 1,
+        "target_fingerprints": [
+          "redacted:hmac-sha256:45bcbea15367653f8731dfd60ea8130857a0597633b84a9fd9a97f5fc1953c76"
+        ],
+        "target_truncated": false,
+        "tenant_id": "tenant-example-001",
+        "ttl_seconds": 300,
+        "zone_arm_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-dns/providers/Microsoft.Network/dnsZones/example.test",
+        "zone_normalized_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-dns/providers/microsoft.network/dnszones/example.test"
+      },
+      "schema_version": "1.0.0",
+      "source_confidence": "reported",
+      "source_ref": {
+        "fact_key": "b4d7524363128ec112ba064f774573e560987db950e4a8fc67b7cc65104e4f6e",
+        "generation_id": "canonical-generation-593cc86ecb310247",
+        "record_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-dns/providers/Microsoft.Network/dnsZones/example.test/CNAME/api",
+        "scope_id": "azure:tenant-example-001:subscription:11111111-1111-1111-1111-111111111111:microsoft.compute:eastus:resource_graph",
+        "source_system": "azure",
+        "uri": "https://azure.example.test/"
+      },
+      "stable_key": "b4d7524363128ec112ba064f774573e560987db950e4a8fc67b7cc65104e4f6e"
+    },
+    {
+      "kind": "azure_identity_observation",
+      "observed_at": "2000-01-01T00:00:00Z",
+      "payload": {
+        "arm_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-app/providers/Microsoft.Compute/virtualMachines/vm-web-01",
+        "assignment_scope": "",
+        "client_fingerprint": "redacted:hmac-sha256:57fe76e9e4ad0f953e221caef79556feb3bf58a264119492878d9cd55edef37f",
+        "collector_instance_id": "azure-instance-1",
+        "collector_kind": "azure",
+        "identity_type": "user_assigned",
+        "normalized_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-app/providers/microsoft.compute/virtualmachines/vm-web-01",
+        "principal_fingerprint": "redacted:hmac-sha256:77570624c1f975c09767b046febd6417660a67d7f4278da00edc6a6f043fd9f0",
+        "provider_scope_id": "11111111-1111-1111-1111-111111111111",
+        "redaction_policy_version": "azure-resource-graph-2026-06-09",
+        "resource_type": "microsoft.compute/virtualmachines",
+        "role_class": "",
+        "scope_kind": "subscription",
+        "source_lane": "resource_graph",
+        "tenant_fingerprint": "redacted:hmac-sha256:9a2e16147ec0404627f16e7e72c40a8e74539dfb9465e174c88333c6f7f9dc12",
+        "tenant_id": "tenant-example-001"
+      },
+      "schema_version": "1.0.0",
+      "source_confidence": "reported",
+      "source_ref": {
+        "fact_key": "3b900f3f5fef7f1f273911888c3fd989eab31256a33427a2364cc9b7b80e7778",
+        "generation_id": "canonical-generation-593cc86ecb310247",
+        "record_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-app/providers/microsoft.compute/virtualmachines/vm-web-01|user_assigned",
+        "scope_id": "azure:tenant-example-001:subscription:11111111-1111-1111-1111-111111111111:microsoft.compute:eastus:resource_graph",
+        "source_system": "azure",
+        "uri": "https://azure.example.test/"
+      },
+      "stable_key": "3b900f3f5fef7f1f273911888c3fd989eab31256a33427a2364cc9b7b80e7778"
+    },
+    {
+      "kind": "azure_identity_observation",
+      "observed_at": "2000-01-01T00:00:00Z",
+      "payload": {
+        "arm_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-app/providers/Microsoft.Compute/virtualMachines/vm-web-01",
+        "assignment_scope": "",
+        "collector_instance_id": "azure-instance-1",
+        "collector_kind": "azure",
+        "identity_type": "system_assigned",
+        "normalized_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-app/providers/microsoft.compute/virtualmachines/vm-web-01",
+        "principal_fingerprint": "redacted:hmac-sha256:daf0129f613534fce92bd0687ecadb0b1c820c4c67b8f1d2738b365f98874f53",
+        "provider_scope_id": "11111111-1111-1111-1111-111111111111",
+        "redaction_policy_version": "azure-resource-graph-2026-06-09",
+        "resource_type": "microsoft.compute/virtualmachines",
+        "role_class": "",
+        "scope_kind": "subscription",
+        "source_lane": "resource_graph",
+        "tenant_fingerprint": "redacted:hmac-sha256:9a2e16147ec0404627f16e7e72c40a8e74539dfb9465e174c88333c6f7f9dc12",
+        "tenant_id": "tenant-example-001"
+      },
+      "schema_version": "1.0.0",
+      "source_confidence": "reported",
+      "source_ref": {
+        "fact_key": "9b0c197083ab9b12c50bd65e0c1f9633904235ec679b669f0970f587f3da8bad",
+        "generation_id": "canonical-generation-593cc86ecb310247",
+        "record_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-app/providers/microsoft.compute/virtualmachines/vm-web-01|system_assigned",
+        "scope_id": "azure:tenant-example-001:subscription:11111111-1111-1111-1111-111111111111:microsoft.compute:eastus:resource_graph",
+        "source_system": "azure",
+        "uri": "https://azure.example.test/"
+      },
+      "stable_key": "9b0c197083ab9b12c50bd65e0c1f9633904235ec679b669f0970f587f3da8bad"
+    },
+    {
+      "kind": "azure_image_reference",
+      "observed_at": "2000-01-01T00:00:00Z",
+      "payload": {
+        "collector_instance_id": "azure-instance-1",
+        "collector_kind": "azure",
+        "container_name_fingerprint": "redacted:hmac-sha256:67bb8572a4da9e1bc2b305e2c131772aaaece0018436571024e25b9ec57f344e",
+        "image_digest": "",
+        "image_reference": "registry.example.test/team/worker:2.1.0",
+        "owning_arm_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-app/providers/Microsoft.App/containerApps/orders-api",
+        "owning_normalized_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-app/providers/microsoft.app/containerapps/orders-api",
+        "owning_resource_type": "microsoft.app/containerapps",
+        "provider_scope_id": "11111111-1111-1111-1111-111111111111",
+        "provider_time": "2026-06-09T11:33:00Z",
+        "redaction_policy_version": "azure-resource-graph-2026-06-09",
+        "scope_kind": "subscription",
+        "source_lane": "resource_graph",
+        "tag_digest_confidence": "tag",
+        "tenant_id": "tenant-example-001"
+      },
+      "schema_version": "1.0.0",
+      "source_confidence": "reported",
+      "source_ref": {
+        "fact_key": "4d4e89e9ce17ca2a219bdf7def11a65ae29b4008070b28961c964b7937c2c582",
+        "generation_id": "canonical-generation-593cc86ecb310247",
+        "record_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-app/providers/Microsoft.App/containerApps/orders-api|registry.example.test/team/worker:2.1.0",
+        "scope_id": "azure:tenant-example-001:subscription:11111111-1111-1111-1111-111111111111:microsoft.compute:eastus:resource_graph",
+        "source_system": "azure",
+        "uri": "https://azure.example.test/"
+      },
+      "stable_key": "4d4e89e9ce17ca2a219bdf7def11a65ae29b4008070b28961c964b7937c2c582"
+    },
+    {
+      "kind": "azure_image_reference",
+      "observed_at": "2000-01-01T00:00:00Z",
+      "payload": {
+        "collector_instance_id": "azure-instance-1",
+        "collector_kind": "azure",
+        "container_name_fingerprint": "redacted:hmac-sha256:7ba3d15bf1bf9d129d94b103f2d6195f045c25f9bea322eaf19351090784db14",
+        "image_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "image_reference": "registry.example.test/team/api@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owning_arm_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-app/providers/Microsoft.App/containerApps/orders-api",
+        "owning_normalized_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-app/providers/microsoft.app/containerapps/orders-api",
+        "owning_resource_type": "microsoft.app/containerapps",
+        "provider_scope_id": "11111111-1111-1111-1111-111111111111",
+        "provider_time": "2026-06-09T11:33:00Z",
+        "redaction_policy_version": "azure-resource-graph-2026-06-09",
+        "scope_kind": "subscription",
+        "source_lane": "resource_graph",
+        "tag_digest_confidence": "digest",
+        "tenant_id": "tenant-example-001"
+      },
+      "schema_version": "1.0.0",
+      "source_confidence": "reported",
+      "source_ref": {
+        "fact_key": "8ae7398516eec18dd48e066f4c6e22a5616b1bafbb8754740ac0d373b9c64f2b",
+        "generation_id": "canonical-generation-593cc86ecb310247",
+        "record_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-app/providers/Microsoft.App/containerApps/orders-api|registry.example.test/team/api@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope_id": "azure:tenant-example-001:subscription:11111111-1111-1111-1111-111111111111:microsoft.compute:eastus:resource_graph",
+        "source_system": "azure",
+        "uri": "https://azure.example.test/"
+      },
+      "stable_key": "8ae7398516eec18dd48e066f4c6e22a5616b1bafbb8754740ac0d373b9c64f2b"
+    },
+    {
+      "kind": "azure_tag_observation",
+      "observed_at": "2000-01-01T00:00:00Z",
+      "payload": {
+        "arm_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-app/providers/Microsoft.Compute/virtualMachines/vm-web-01",
+        "collector_instance_id": "azure-instance-1",
+        "collector_kind": "azure",
+        "normalized_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-app/providers/microsoft.compute/virtualmachines/vm-web-01",
+        "provider_namespace": "microsoft.compute",
+        "provider_scope_id": "11111111-1111-1111-1111-111111111111",
+        "provider_time": "2026-06-09T11:30:00Z",
+        "redaction_policy_version": "azure-resource-graph-2026-06-09",
+        "resource_group": "rg-app",
+        "resource_name": "vm-web-01",
+        "resource_type": "microsoft.compute/virtualmachines",
+        "scope_kind": "subscription",
+        "source_lane": "resource_graph",
+        "subscription_id": "11111111-1111-1111-1111-111111111111",
+        "tag_count": 2,
+        "tag_keys": [
+          "env",
+          "team"
+        ],
+        "tag_truncated": false,
+        "tag_value_fingerprints": {
+          "env": "redacted:hmac-sha256:14d8bc2e4bd489fa5a8c601f12b98fc77530649cbc89b8c3eae324c5f1ebe871",
+          "team": "redacted:hmac-sha256:51ab8c2d35387b09230c666c50537e2b9ff4c5c6759e1761d2cddaf80990caf6"
+        },
+        "tenant_id": "tenant-example-001"
+      },
+      "schema_version": "1.0.0",
+      "source_confidence": "reported",
+      "source_ref": {
+        "fact_key": "29bbacfdfa53c2dff66d6d754ac3c9cfc88c25e84da5448c121647afb3b5db0c",
+        "generation_id": "canonical-generation-593cc86ecb310247",
+        "record_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-app/providers/microsoft.compute/virtualmachines/vm-web-01",
+        "scope_id": "azure:tenant-example-001:subscription:11111111-1111-1111-1111-111111111111:microsoft.compute:eastus:resource_graph",
+        "source_system": "azure",
+        "uri": "https://azure.example.test/"
+      },
+      "stable_key": "29bbacfdfa53c2dff66d6d754ac3c9cfc88c25e84da5448c121647afb3b5db0c"
+    }
+  ],
+  "generation": {
+    "id": "canonical-generation-593cc86ecb310247",
+    "observed_at": "2000-01-01T00:00:00Z"
+  },
+  "protocol_version": "collector-sdk/v1alpha1",
+  "state": "partial",
+  "statuses": [
+    {
+      "class": "warning",
+      "fact_count": 12,
+      "partial": true,
+      "warning_count": 1
+    }
+  ]
+}
