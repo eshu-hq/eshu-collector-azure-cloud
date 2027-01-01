@@ -130,7 +130,8 @@ schema version `1.0.0`, `reported` confidence):
 ## Architecture and trust boundary
 
 - **No direct persistence:** The collector never writes to Eshu's graph,
-  Postgres, or any queue (`source_evidence_only:no_graph_truth`).
+  Postgres, or any queue. Emitted facts feed the reducer phases
+  `azure_resource_materialization` and `dns_record_materialization`.
 - **Fail closed:** Zero-value live factories refuse to run; missing ambient
   identities fail closed; runs exceeding claim bounds fail rather than
   returning late or oversized evidence.
@@ -163,8 +164,8 @@ schema version `1.0.0`, `reported` confidence):
 | `github.com/eshu-hq/eshu-sdk/otel` | `v0.1.0` | [go.mod](../go.mod) |
 | `github.com/eshu-hq/eshu-sdk/runtimecontract` | `v0.6.1` | [go.mod](../go.mod) |
 | Host protocol | `collector-sdk/v1alpha1`, `process` adapter | [manifest.yaml](../manifest.yaml) |
-| Eshu core compatibility | `>=0.0.5 <0.2.0` | [manifest.yaml](../manifest.yaml) |
-| Producer identity | `dev.eshu.collector.azure-cloud`, version `0.2.0` | [manifest.yaml](../manifest.yaml) |
+| Eshu core compatibility | `>=0.1.1 <0.2.0` | [manifest.yaml](../manifest.yaml) |
+| Producer identity | `dev.eshu.collector.azure-cloud`, version `0.2.1` | [manifest.yaml](../manifest.yaml) |
 
 ## Release
 
