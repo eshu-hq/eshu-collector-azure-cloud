@@ -68,6 +68,9 @@ spec:
       sourceConfidence:
         - reported
   consumerContracts:
+    # Registry-derived from Eshu core specs/fact-kind-registry.v1.yaml (v1.1.0,
+    # compatibleCore >=0.1.1): azure_dns_record binds to dns_record_materialization;
+    # all other azure_* kinds bind to azure_resource_materialization.
     reducer:
       phases:
         - azure_resource_materialization
