@@ -71,8 +71,8 @@ func testClaim() sdk.Claim {
 // inventory the tests play host with. The bare azure_* kinds carry no dot
 // namespace, so the harness only accepts them with exact CoreFacts coverage
 // for this producer, version, collector kind, and schema: every
-// conformance.Run in this repo must pass both values. PayloadSchemaRef stays
-// empty so no fixture-pack schema coupling is required in the grant path.
+// conformance.Run in this repo must pass both values. PayloadSchemaRef names
+// the fixture-pack schema the reducer decodes for that kind.
 func coreTestAuthorization(t *testing.T) (*conformance.CoreFactContext, []string) {
 	t.Helper()
 
@@ -83,7 +83,8 @@ func coreTestAuthorization(t *testing.T) (*conformance.CoreFactContext, []string
 			Emissions: []conformance.CoreFactEmission{
 				{CollectorKind: CollectorKind, SchemaVersions: []string{"1.0.0"}},
 			},
-			ReducerPhases: []string{"source_evidence_only:no_graph_truth"},
+			ReducerPhases:    azureReducerPhases(kind),
+			PayloadSchemaRef: kind,
 		})
 	}
 	reserved := append([]string(nil), azureKinds...)
@@ -92,6 +93,16 @@ func coreTestAuthorization(t *testing.T) (*conformance.CoreFactContext, []string
 		ComponentVersion: ComponentVersion,
 		Facts:            facts,
 	}, reserved
+}
+
+// azureReducerPhases returns the trusted reducer phase for one emitted kind.
+// azure_dns_record materializes DNS records; every other azure_* kind feeds
+// azure resource materialization.
+func azureReducerPhases(kind string) []string {
+	if kind == factschema.FactKindAzureDNSRecord {
+		return []string{"dns_record_materialization"}
+	}
+	return []string{"azure_resource_materialization"}
 }
 
 // azurePayloadSchemas returns the pinned fixture-pack schemas for the kinds

@@ -60,11 +60,10 @@ func TestPinnedContractVersions(t *testing.T) {
 func TestPinnedFixturePackPassesConformance(t *testing.T) {
 	t.Parallel()
 
-	schema, ok := fixturepack.SchemaFor("azure_cloud_resource")
-	if !ok {
+	schemas := azurePayloadSchemas(t)
+	if _, ok := schemas[factschema.FactKindAzureCloudResource]; !ok {
 		t.Fatal("pinned fixture pack ships no schema for azure_cloud_resource")
 	}
-	schemas := map[string]json.RawMessage{factschema.FactKindAzureCloudResource: schema}
 
 	validPayload, ok := fixturepack.ValidPayload("azure_cloud_resource")
 	if !ok {
