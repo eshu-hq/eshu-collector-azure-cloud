@@ -6,6 +6,7 @@ package collector
 import (
 	"os"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/eshu-hq/eshu-sdk/collector/conformance"
@@ -76,6 +77,9 @@ func TestManifestReleaseContract(t *testing.T) {
 	for _, artifact := range manifest.Spec.Artifacts {
 		if !digestPattern.MatchString(artifact.Image) {
 			t.Fatalf("artifact image %q is not digest-pinned with @sha256:[0-9a-f]{64}", artifact.Image)
+		}
+		if strings.HasSuffix(artifact.Image, "@sha256:"+strings.Repeat("0", 64)) {
+			t.Fatalf("artifact image %q still carries the all-zero placeholder digest", artifact.Image)
 		}
 	}
 	if len(manifest.Spec.EmittedFacts) != len(azureManifestKinds) {
