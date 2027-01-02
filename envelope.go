@@ -35,6 +35,23 @@ const (
 	// AzureCollectionWarningSchemaVersion is the first Azure collection warning
 	// schema.
 	AzureCollectionWarningSchemaVersion = "1.0.0"
+
+	// Canonical provider-neutral cloud/v1 schema versions emitted alongside the
+	// Azure-specific fact kinds for additive cross-cloud cutover.
+	//
+	// CloudResourceSchemaVersion is the first canonical cloud.resource schema.
+	CloudResourceSchemaVersion = "1.0.0"
+	// CloudRelationshipSchemaVersion is the first canonical cloud.relationship
+	// schema.
+	CloudRelationshipSchemaVersion = "1.0.0"
+	// CloudTagObservationSchemaVersion is the first canonical
+	// cloud.tag_observation schema.
+	CloudTagObservationSchemaVersion = "1.0.0"
+	// CloudDNSRecordSchemaVersion is the first canonical cloud.dns_record
+	// schema.
+	CloudDNSRecordSchemaVersion = "1.0.0"
+	// CloudWarningSchemaVersion is the first canonical cloud.warning schema.
+	CloudWarningSchemaVersion = "1.0.0"
 )
 
 // AzureExtensionSchemaVersion versions the provider-specific extension object
@@ -358,6 +375,22 @@ func addAzureBoundaryPayload(payload map[string]any, boundary Boundary) {
 }
 
 func stringPtr(value string) *string {
+	return &value
+}
+
+func optionalStringPtr(value string) *string {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" {
+		return nil
+	}
+	return &trimmed
+}
+
+func boolPtr(value bool) *bool {
+	return &value
+}
+
+func int64Ptr(value int64) *int64 {
 	return &value
 }
 

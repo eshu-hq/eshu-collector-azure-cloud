@@ -131,8 +131,8 @@ func TestStdioLiveCollectsThroughInjectedFactory(t *testing.T) {
 	if result.result.Generation.ID != "generation-live-1" {
 		t.Fatalf("Generation.ID = %q, want the host claim generation", result.result.Generation.ID)
 	}
-	if len(result.result.Facts) != 6 {
-		t.Fatalf("facts = %d, want 6 (3 resources + 2 tags + 1 relationship)", len(result.result.Facts))
+	if len(result.result.Facts) != 12 {
+		t.Fatalf("facts = %d, want 12 (3 azure+cloud resources + 2 azure+cloud tags + 1 azure+cloud relationship)", len(result.result.Facts))
 	}
 	if len(stub.calls) != 2 {
 		t.Fatalf("live calls = %d, want 2 (skip-token resume)", len(stub.calls))
@@ -269,6 +269,11 @@ func TestLiveFactKindsStayTyped(t *testing.T) {
 	for _, kind := range []string{
 		factschema.FactKindAzureCloudResource,
 		factschema.FactKindAzureCollectionWarning,
+		factschema.FactKindCloudResource,
+		factschema.FactKindCloudRelationship,
+		factschema.FactKindCloudTagObservation,
+		factschema.FactKindCloudDNSRecord,
+		factschema.FactKindCloudWarning,
 	} {
 		if strings.TrimSpace(kind) == "" {
 			t.Fatal("live path references a blank fact kind")

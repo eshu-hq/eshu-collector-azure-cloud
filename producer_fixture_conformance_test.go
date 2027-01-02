@@ -136,6 +136,7 @@ func TestProducerFixtureConformance(t *testing.T) {
 
 	assertCommittedPinMatches(t, committedPin, artifact.Pin(producerFixturePath))
 	assertProducerFixtureRedactionAndHosts(t, artifact.CanonicalJSON)
+	assertProducerFixtureDecodesCanonical(t, artifact.CanonicalJSON)
 
 	var changesKinds []string
 	t.Run("resource_changes_lane", func(t *testing.T) {
@@ -324,6 +325,15 @@ func assertProducerFixtureRedactionAndHosts(t *testing.T, canonicalJSON []byte) 
 			t.Errorf("canonical producer fixture missing required marker %q", required)
 		}
 	}
+}
+
+func assertProducerFixtureDecodesCanonical(t *testing.T, canonicalJSON []byte) {
+	t.Helper()
+	var res sdk.Result
+	if err := json.Unmarshal(canonicalJSON, &res); err != nil {
+		t.Fatalf("unmarshal canonical producer fixture: %v", err)
+	}
+	assertReducerDecodes(t, res.Facts)
 }
 
 func assertAllManifestKindsCovered(t *testing.T, manifest conformance.Manifest, kindSets ...[]string) {

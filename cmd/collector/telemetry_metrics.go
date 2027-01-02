@@ -239,17 +239,36 @@ func (m *otelMetrics) RecordRemainingWarnings(ctx context.Context, scopeKind, so
 
 	allowedScope := allowScopeKind(scopeKind)
 	allowedLane := allowSourceLane(sourceLane)
+	azureByReason := map[string]int{}
+	cloudByReason := map[string]int{}
 	for _, fact := range result.Facts {
-		if fact.Kind != factschema.FactKindAzureCollectionWarning {
+		switch fact.Kind {
+		case factschema.FactKindAzureCollectionWarning:
+			rawReason, _ := fact.Payload["warning_kind"].(string)
+			azureByReason[allowWarningReason(rawReason)]++
+		case factschema.FactKindCloudWarning:
+			rawReason, _ := fact.Payload["warning_kind"].(string)
+			cloudByReason[allowWarningReason(rawReason)]++
+		}
+	}
+	// Dual emission pairs one azure_collection_warning and one cloud.warning
+	// per warning condition, so take the per-reason max instead of double
+	// counting while still recording cloud.warning-only results.
+	reasons := map[string]int{}
+	for reason, count := range azureByReason {
+		reasons[reason] = count
+	}
+	for reason, count := range cloudByReason {
+		if count > reasons[reason] {
+			reasons[reason] = count
+		}
+	}
+	for reason, total := range reasons {
+		unrecorded := total - remaining[reason]
+		if unrecorded <= 0 {
 			continue
 		}
-		rawReason, _ := fact.Payload["warning_kind"].(string)
-		reason := allowWarningReason(rawReason)
-		if remaining[reason] > 0 {
-			remaining[reason]--
-			continue
-		}
-		m.warningsTotal.Add(noCancel, 1, metric.WithAttributes(
+		m.warningsTotal.Add(noCancel, int64(unrecorded), metric.WithAttributes(
 			attribute.String("scope_kind", allowedScope),
 			attribute.String("source_lane", allowedLane),
 			attribute.String("reason", reason),
@@ -318,7 +337,12 @@ func allowFactKind(v string) string {
 		factschema.FactKindAzureDNSRecord,
 		factschema.FactKindAzureImageReference,
 		factschema.FactKindAzureResourceChange,
-		factschema.FactKindAzureCollectionWarning:
+		factschema.FactKindAzureCollectionWarning,
+		factschema.FactKindCloudResource,
+		factschema.FactKindCloudRelationship,
+		factschema.FactKindCloudTagObservation,
+		factschema.FactKindCloudDNSRecord,
+		factschema.FactKindCloudWarning:
 		return trimmed
 	default:
 		return labelUnknown

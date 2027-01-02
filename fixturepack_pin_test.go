@@ -20,7 +20,7 @@ import (
 // drifting so a dependency bump is always deliberate.
 const (
 	pinnedCollectorVersion       = "v0.6.1"
-	pinnedFactschemaVersion      = "v0.4.0"
+	pinnedFactschemaVersion      = "v0.5.0"
 	pinnedOtelVersion            = "v0.1.0"
 	pinnedRuntimeContractVersion = "v0.6.1"
 )
@@ -61,32 +61,43 @@ func TestPinnedFixturePackPassesConformance(t *testing.T) {
 	t.Parallel()
 
 	schemas := azurePayloadSchemas(t)
-	if _, ok := schemas[factschema.FactKindAzureCloudResource]; !ok {
-		t.Fatal("pinned fixture pack ships no schema for azure_cloud_resource")
+	for _, kind := range []string{
+		factschema.FactKindAzureCloudResource,
+		factschema.FactKindCloudResource,
+		factschema.FactKindCloudRelationship,
+		factschema.FactKindCloudTagObservation,
+		factschema.FactKindCloudDNSRecord,
+		factschema.FactKindCloudWarning,
+	} {
+		if _, ok := schemas[kind]; !ok {
+			t.Fatalf("pinned fixture pack ships no schema for %s", kind)
+		}
 	}
 
-	validPayload, ok := fixturepack.ValidPayload("azure_cloud_resource")
-	if !ok {
-		t.Fatal("pinned fixture pack ships no valid payload for azure_cloud_resource")
-	}
-	if report := conformance.Run(pinnedRequest(t, validPayload, schemas)); !report.OK() {
-		t.Fatalf("pinned valid payload: findings = %#v, want passed", report.Findings)
-	}
+	for _, kind := range []string{factschema.FactKindAzureCloudResource, factschema.FactKindCloudResource} {
+		validPayload, ok := fixturepack.ValidPayload(kind)
+		if !ok {
+			t.Fatalf("pinned fixture pack ships no valid payload for %s", kind)
+		}
+		if report := conformance.Run(pinnedRequestForKind(t, kind, validPayload, schemas)); !report.OK() {
+			t.Fatalf("pinned valid payload (%s): findings = %#v, want passed", kind, report.Findings)
+		}
 
-	invalidPayload, ok := fixturepack.InvalidPayload("azure_cloud_resource")
-	if !ok {
-		t.Fatal("pinned fixture pack ships no invalid payload for azure_cloud_resource")
-	}
-	report := conformance.Run(pinnedRequest(t, invalidPayload, schemas))
-	if report.OK() {
-		t.Fatal("pinned invalid payload: report OK = true, want failed closed")
-	}
-	if !hasFinding(report, conformance.FindingPayloadSchemaInvalid) {
-		t.Fatalf("pinned invalid payload: findings = %#v, want payload_schema_invalid", report.Findings)
+		invalidPayload, ok := fixturepack.InvalidPayload(kind)
+		if !ok {
+			t.Fatalf("pinned fixture pack ships no invalid payload for %s", kind)
+		}
+		report := conformance.Run(pinnedRequestForKind(t, kind, invalidPayload, schemas))
+		if report.OK() {
+			t.Fatalf("pinned invalid payload (%s): report OK = true, want failed closed", kind)
+		}
+		if !hasFinding(report, conformance.FindingPayloadSchemaInvalid) {
+			t.Fatalf("pinned invalid payload (%s): findings = %#v, want payload_schema_invalid", kind, report.Findings)
+		}
 	}
 }
 
-func pinnedRequest(t *testing.T, payload map[string]any, schemas map[string]json.RawMessage) conformance.Request {
+func pinnedRequestForKind(t *testing.T, kind string, payload map[string]any, schemas map[string]json.RawMessage) conformance.Request {
 	t.Helper()
 
 	observedAt := testObservedAt()
@@ -97,7 +108,7 @@ func pinnedRequest(t *testing.T, payload map[string]any, schemas map[string]json
 		Claim:           testClaim(),
 		Generation:      sdk.Generation{ID: "generation-1", ObservedAt: observedAt},
 		Facts: []sdk.Fact{{
-			Kind:             factschema.FactKindAzureCloudResource,
+			Kind:             kind,
 			SchemaVersion:    "1.0.0",
 			StableKey:        "azure:resource:1",
 			SourceConfidence: sdk.SourceConfidenceReported,

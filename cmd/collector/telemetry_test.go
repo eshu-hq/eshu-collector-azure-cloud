@@ -191,7 +191,12 @@ func TestLiveStdioEmitsTelemetrySpansAndW3CTraceContext(t *testing.T) {
 	if c, ok := findCounter(result.Telemetry, metricFactsEmittedTotal, map[string]string{
 		"fact_kind": factschema.FactKindAzureCloudResource,
 	}); !ok || c.Value != 3 {
-		t.Errorf("facts_emitted counter = (%+v, %v), want value 3", c, ok)
+		t.Errorf("facts_emitted counter (azure_cloud_resource) = (%+v, %v), want value 3", c, ok)
+	}
+	if c, ok := findCounter(result.Telemetry, metricFactsEmittedTotal, map[string]string{
+		"fact_kind": factschema.FactKindCloudResource,
+	}); !ok || c.Value != 3 {
+		t.Errorf("facts_emitted counter (cloud.resource) = (%+v, %v), want value 3", c, ok)
 	}
 
 	collectHist, ok := findHistogram(result.Telemetry, metricCollectDurationSeconds, map[string]string{
@@ -395,4 +400,40 @@ func TestCanceledContextStillExportsTelemetryAndErrorSpans(t *testing.T) {
 		t.Fatalf("expected %s span with codes.Error after cancellation; ended=%d", spanCollect, len(recorder.Ended()))
 	}
 	parseCanonicalStderrLogs(t, stderr.String())
+}
+
+func TestAllowFactKindAndRemainingCloudWarnings(t *testing.T) {
+	t.Parallel()
+
+	for _, kind := range []string{
+		factschema.FactKindCloudResource,
+		factschema.FactKindCloudRelationship,
+		factschema.FactKindCloudTagObservation,
+		factschema.FactKindCloudDNSRecord,
+		factschema.FactKindCloudWarning,
+	} {
+		if got := allowFactKind(kind); got != kind {
+			t.Errorf("allowFactKind(%q) = %q, want %q", kind, got, kind)
+		}
+	}
+
+	ctx, tel := bootstrapCollectorTelemetry(context.Background(), sdk.Request{}, nil, runOptions{
+		getenv: func(string) string { return "" },
+	})
+	defer tel.Shutdown(ctx)
+
+	tel.metrics.RecordRemainingWarnings(ctx, collector.ScopeKindSubscription, collector.SourceLaneResourceGraph, sdk.Result{
+		Facts: []sdk.Fact{{
+			Kind:    factschema.FactKindCloudWarning,
+			Payload: map[string]any{"warning_kind": collector.WarningResultTruncated},
+		}},
+	})
+	delta := tel.Collect(ctx)
+	if c, ok := findCounter(delta, metricWarningsTotal, map[string]string{
+		"scope_kind":  collector.ScopeKindSubscription,
+		"source_lane": collector.SourceLaneResourceGraph,
+		"reason":      collector.WarningResultTruncated,
+	}); !ok || c.Value != 1 {
+		t.Errorf("cloud.warning-only warnings counter = (%+v, %v), want value 1", c, ok)
+	}
 }

@@ -19,7 +19,8 @@ import (
 )
 
 // azureKinds is every fact kind this satellite emits, in manifest order. All
-// eight have typed structs in factschema/azure/v1; no kind is invented inline.
+// thirteen have typed structs in factschema/azure/v1 or factschema/cloud/v1;
+// no kind is invented inline.
 var azureKinds = []string{
 	factschema.FactKindAzureCloudResource,
 	factschema.FactKindAzureCloudRelationship,
@@ -29,6 +30,11 @@ var azureKinds = []string{
 	factschema.FactKindAzureImageReference,
 	factschema.FactKindAzureResourceChange,
 	factschema.FactKindAzureCollectionWarning,
+	factschema.FactKindCloudResource,
+	factschema.FactKindCloudRelationship,
+	factschema.FactKindCloudTagObservation,
+	factschema.FactKindCloudDNSRecord,
+	factschema.FactKindCloudWarning,
 }
 
 func loadManifest(t *testing.T) conformance.Manifest {
@@ -96,10 +102,10 @@ func coreTestAuthorization(t *testing.T) (*conformance.CoreFactContext, []string
 }
 
 // azureReducerPhases returns the trusted reducer phase for one emitted kind.
-// azure_dns_record materializes DNS records; every other azure_* kind feeds
-// azure resource materialization.
+// azure_dns_record and cloud.dns_record materialize DNS records; every other
+// emitted kind feeds azure resource materialization.
 func azureReducerPhases(kind string) []string {
-	if kind == factschema.FactKindAzureDNSRecord {
+	if kind == factschema.FactKindAzureDNSRecord || kind == factschema.FactKindCloudDNSRecord {
 		return []string{"dns_record_materialization"}
 	}
 	return []string{"azure_resource_materialization"}
@@ -262,14 +268,17 @@ func TestConformanceSensitiveTags(t *testing.T) {
 	// boundary (extension data clean, tag observation fingerprinted, resource
 	// tags preserved as reducer drift parity) is pinned in
 	// TestCollectSensitiveTagsNeverCarryRawSecrets.
-	seenTagObservation := false
+	seenAzureTag, seenCloudTag := false, false
 	for _, fact := range result.Facts {
-		if fact.Kind == factschema.FactKindAzureTagObservation {
-			seenTagObservation = true
+		switch fact.Kind {
+		case factschema.FactKindAzureTagObservation:
+			seenAzureTag = true
+		case factschema.FactKindCloudTagObservation:
+			seenCloudTag = true
 		}
 	}
-	if !seenTagObservation {
-		t.Fatal("sensitive-tag run emitted no tag observation")
+	if !seenAzureTag || !seenCloudTag {
+		t.Fatalf("sensitive-tag run tag observations: azure=%v cloud=%v, want both", seenAzureTag, seenCloudTag)
 	}
 }
 
@@ -343,6 +352,41 @@ func assertReducerDecodes(t *testing.T, facts []sdk.Fact) {
 			_, err = factschema.DecodeAzureResourceChange(env)
 		case factschema.FactKindAzureCollectionWarning:
 			_, err = factschema.DecodeAzureCollectionWarning(env)
+		case factschema.FactKindCloudResource:
+			decoded, derr := factschema.DecodeCloudResource(env)
+			err = derr
+			if derr == nil && decoded.Provider != CollectorKind {
+				t.Errorf("cloud.resource provider = %q, want %q", decoded.Provider, CollectorKind)
+			}
+		case factschema.FactKindCloudRelationship:
+			decoded, derr := factschema.DecodeCloudRelationship(env)
+			err = derr
+			if derr == nil && decoded.Provider != CollectorKind {
+				t.Errorf("cloud.relationship provider = %q, want %q", decoded.Provider, CollectorKind)
+			}
+		case factschema.FactKindCloudTagObservation:
+			decoded, derr := factschema.DecodeCloudTagObservation(env)
+			err = derr
+			if derr == nil && decoded.Provider != CollectorKind {
+				t.Errorf("cloud.tag_observation provider = %q, want %q", decoded.Provider, CollectorKind)
+			}
+		case factschema.FactKindCloudDNSRecord:
+			decoded, derr := factschema.DecodeCloudDNSRecord(env)
+			err = derr
+			if derr == nil {
+				if decoded.Provider != CollectorKind {
+					t.Errorf("cloud.dns_record provider = %q, want %q", decoded.Provider, CollectorKind)
+				}
+				if decoded.RecordName != nil || len(decoded.Targets) > 0 {
+					t.Errorf("cloud.dns_record leaked plaintext name or targets: %+v", decoded)
+				}
+			}
+		case factschema.FactKindCloudWarning:
+			decoded, derr := factschema.DecodeCloudWarning(env)
+			err = derr
+			if derr == nil && decoded.Provider != CollectorKind {
+				t.Errorf("cloud.warning provider = %q, want %q", decoded.Provider, CollectorKind)
+			}
 		default:
 			t.Fatalf("emitted kind %q has no typed struct: flag it, never invent one inline", fact.Kind)
 		}

@@ -65,10 +65,41 @@ spec:
         - 1.0.0
       sourceConfidence:
         - reported
+    - kind: cloud.resource
+      payloadSchemaRef: cloud.resource
+      schemaVersions:
+        - 1.0.0
+      sourceConfidence:
+        - reported
+    - kind: cloud.relationship
+      payloadSchemaRef: cloud.relationship
+      schemaVersions:
+        - 1.0.0
+      sourceConfidence:
+        - reported
+    - kind: cloud.tag_observation
+      payloadSchemaRef: cloud.tag_observation
+      schemaVersions:
+        - 1.0.0
+      sourceConfidence:
+        - reported
+    - kind: cloud.dns_record
+      payloadSchemaRef: cloud.dns_record
+      schemaVersions:
+        - 1.0.0
+      sourceConfidence:
+        - reported
+    - kind: cloud.warning
+      payloadSchemaRef: cloud.warning
+      schemaVersions:
+        - 1.0.0
+      sourceConfidence:
+        - reported
   consumerContracts:
     # Registry-derived from Eshu core specs/fact-kind-registry.v1.yaml (v1.1.0,
-    # compatibleCore >=0.1.1): azure_dns_record binds to dns_record_materialization;
-    # all other azure_* kinds bind to azure_resource_materialization.
+    # compatibleCore >=0.1.1): azure_dns_record and cloud.dns_record bind to
+    # dns_record_materialization; all other emitted kinds bind to
+    # azure_resource_materialization.
     reducer:
       phases:
         - azure_resource_materialization

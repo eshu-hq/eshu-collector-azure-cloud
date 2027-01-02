@@ -113,7 +113,8 @@ for the exact RBAC roles, `scope_kind` mapping, and custom role JSON.
 
 ## Facts emitted
 
-Mirrors `spec.emittedFacts` in [manifest.yaml](../manifest.yaml) (8 fact kinds,
+Mirrors `spec.emittedFacts` in [manifest.yaml](../manifest.yaml) (13 fact kinds:
+8 Azure-specific kinds plus 5 canonical provider-neutral `cloud.*` kinds,
 schema version `1.0.0`, `reported` confidence):
 
 | Fact kind | What you get |
@@ -126,6 +127,11 @@ schema version `1.0.0`, `reported` confidence):
 | `azure_image_reference` | A container or machine image a resource points at |
 | `azure_resource_change` | One reported change to an Azure resource |
 | `azure_collection_warning` | Part of the scope could not be read fully |
+| `cloud.resource` | Canonical provider-neutral resource emitted alongside `azure_cloud_resource` |
+| `cloud.relationship` | Canonical provider-neutral relationship emitted alongside `azure_cloud_relationship` |
+| `cloud.tag_observation` | Canonical redaction-safe tag fingerprints emitted alongside `azure_tag_observation` |
+| `cloud.dns_record` | Canonical fingerprinted DNS record emitted alongside `azure_dns_record` |
+| `cloud.warning` | Canonical collection warning emitted alongside `azure_collection_warning` |
 
 ## Architecture and trust boundary
 
@@ -160,7 +166,7 @@ schema version `1.0.0`, `reported` confidence):
 | Dependency | Version or contract | Where pinned |
 |---|---|---|
 | `github.com/eshu-hq/eshu-sdk/collector` | `v0.6.1` | [go.mod](../go.mod) |
-| `github.com/eshu-hq/eshu-sdk/factschema` | `v0.4.0` | [go.mod](../go.mod) |
+| `github.com/eshu-hq/eshu-sdk/factschema` | `v0.5.0` | [go.mod](../go.mod) |
 | `github.com/eshu-hq/eshu-sdk/otel` | `v0.1.0` | [go.mod](../go.mod) |
 | `github.com/eshu-hq/eshu-sdk/runtimecontract` | `v0.6.1` | [go.mod](../go.mod) |
 | Host protocol | `collector-sdk/v1alpha1`, `process` adapter | [manifest.yaml](../manifest.yaml) |

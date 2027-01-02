@@ -1,8 +1,8 @@
 {
   "schema_version": "eshu.collector.producer_fixture_pin.v1",
   "fixture_path": "testdata/conformance/producer-fixture.json",
-  "sha256": "022e06887f5edab0aa623198ef784a15166de9b6e032cee2301fd1079ef0eff3",
-  "fact_count": 12,
+  "sha256": "34632417b7cfbe884507291068ba4767f0f0d0ba90fee0d9c1b7a78d0019fe98",
+  "fact_count": 20,
   "fact_kinds": [
     "azure_cloud_relationship",
     "azure_cloud_resource",
@@ -10,6 +10,11 @@
     "azure_dns_record",
     "azure_identity_observation",
     "azure_image_reference",
-    "azure_tag_observation"
+    "azure_tag_observation",
+    "cloud.dns_record",
+    "cloud.relationship",
+    "cloud.resource",
+    "cloud.tag_observation",
+    "cloud.warning"
   ]
 }

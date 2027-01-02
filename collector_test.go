@@ -100,6 +100,9 @@ func TestCollectMalformedARMIDIsWarningEvidence(t *testing.T) {
 	if result.Facts[0].Kind != factschema.FactKindAzureCollectionWarning {
 		t.Errorf("first fact Kind = %q, want the malformed-row warning first", result.Facts[0].Kind)
 	}
+	if result.Facts[1].Kind != factschema.FactKindCloudWarning {
+		t.Errorf("second fact Kind = %q, want canonical cloud.warning paired with azure_collection_warning", result.Facts[1].Kind)
+	}
 }
 
 func TestCollectTruncatedPageIsWarningEvidence(t *testing.T) {
@@ -117,9 +120,16 @@ func TestCollectTruncatedPageIsWarningEvidence(t *testing.T) {
 	if result.WarningCount != 1 {
 		t.Errorf("WarningCount = %d, want 1 (result_truncated)", result.WarningCount)
 	}
-	last := result.Facts[len(result.Facts)-1]
-	if last.Kind != factschema.FactKindAzureCollectionWarning || last.Payload["warning_kind"] != WarningResultTruncated {
-		t.Errorf("last fact = %q/%v, want the truncation warning last", last.Kind, last.Payload["warning_kind"])
+	if len(result.Facts) < 2 {
+		t.Fatalf("facts = %d, want at least 2 warning facts", len(result.Facts))
+	}
+	azureWarn := result.Facts[len(result.Facts)-2]
+	cloudWarn := result.Facts[len(result.Facts)-1]
+	if azureWarn.Kind != factschema.FactKindAzureCollectionWarning || azureWarn.Payload["warning_kind"] != WarningResultTruncated {
+		t.Errorf("penultimate fact = %q/%v, want the azure truncation warning", azureWarn.Kind, azureWarn.Payload["warning_kind"])
+	}
+	if cloudWarn.Kind != factschema.FactKindCloudWarning || cloudWarn.Payload["warning_kind"] != WarningResultTruncated {
+		t.Errorf("last fact = %q/%v, want the canonical cloud.warning truncation warning", cloudWarn.Kind, cloudWarn.Payload["warning_kind"])
 	}
 }
 
@@ -139,9 +149,16 @@ func TestCollectPartialScopeIsWarningEvidence(t *testing.T) {
 	if !result.Partial {
 		t.Error("Partial = false, want true")
 	}
-	last := result.Facts[len(result.Facts)-1]
-	if last.Kind != factschema.FactKindAzureCollectionWarning || last.Payload["warning_kind"] != WarningPermissionHidden {
-		t.Errorf("last fact = %q/%v, want the permission_hidden warning last", last.Kind, last.Payload["warning_kind"])
+	if len(result.Facts) < 2 {
+		t.Fatalf("facts = %d, want at least 2 warning facts", len(result.Facts))
+	}
+	azureWarn := result.Facts[len(result.Facts)-2]
+	cloudWarn := result.Facts[len(result.Facts)-1]
+	if azureWarn.Kind != factschema.FactKindAzureCollectionWarning || azureWarn.Payload["warning_kind"] != WarningPermissionHidden {
+		t.Errorf("penultimate fact = %q/%v, want the azure permission_hidden warning", azureWarn.Kind, azureWarn.Payload["warning_kind"])
+	}
+	if cloudWarn.Kind != factschema.FactKindCloudWarning || cloudWarn.Payload["warning_kind"] != WarningPermissionHidden {
+		t.Errorf("last fact = %q/%v, want the canonical cloud.warning permission_hidden warning", cloudWarn.Kind, cloudWarn.Payload["warning_kind"])
 	}
 }
 
@@ -159,7 +176,9 @@ func TestCollectWithoutRedactionKeyEmitsResourcesOnly(t *testing.T) {
 		case factschema.FactKindAzureTagObservation,
 			factschema.FactKindAzureIdentityObservation,
 			factschema.FactKindAzureDNSRecord,
-			factschema.FactKindAzureImageReference:
+			factschema.FactKindAzureImageReference,
+			factschema.FactKindCloudTagObservation,
+			factschema.FactKindCloudDNSRecord:
 			t.Errorf("keyless run emitted %q, want resource/relationship/warning facts only", fact.Kind)
 		}
 	}
@@ -246,9 +265,10 @@ func TestCollectSensitiveTagsNeverCarryRawSecrets(t *testing.T) {
 	if len(tags) == 0 {
 		t.Fatal("resource fact dropped the fixture tags, breaking reducer drift parity")
 	}
-	// The paired tag observation carries fingerprints only, never values.
+	// The paired tag observations (legacy + canonical) carry fingerprints only,
+	// never raw tag values.
 	for _, fact := range result.Facts {
-		if fact.Kind != factschema.FactKindAzureTagObservation {
+		if fact.Kind != factschema.FactKindAzureTagObservation && fact.Kind != factschema.FactKindCloudTagObservation {
 			continue
 		}
 		marshaled, err := json.Marshal(fact.Payload["tag_value_fingerprints"])
@@ -257,7 +277,7 @@ func TestCollectSensitiveTagsNeverCarryRawSecrets(t *testing.T) {
 		}
 		for _, secret := range []string{"hunter2", "SENSITIVE", "prod"} {
 			if strings.Contains(string(marshaled), secret) {
-				t.Errorf("tag observation carries raw value %q", secret)
+				t.Errorf("%s carries raw value %q", fact.Kind, secret)
 			}
 		}
 	}

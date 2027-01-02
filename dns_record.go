@@ -13,6 +13,7 @@ import (
 	"github.com/eshu-hq/eshu-sdk/collector/marker"
 	"github.com/eshu-hq/eshu-sdk/factschema"
 	azurev1 "github.com/eshu-hq/eshu-sdk/factschema/azure/v1"
+	cloudv1 "github.com/eshu-hq/eshu-sdk/factschema/cloud/v1"
 	sdkidentity "github.com/eshu-hq/eshu-sdk/factschema/identity"
 )
 
@@ -124,6 +125,85 @@ func NewDNSRecordEnvelope(observation DNSRecordObservation, key marker.Key) (sdk
 		AzureDNSRecordSchemaVersion,
 		stableKey,
 		sourceRecordID(observation.SourceRecordID, zone.Normalized+"|"+recordType+"|"+recordName),
+		observation.SourceURI,
+		payload,
+	), nil
+}
+
+// NewCloudDNSRecordEnvelope builds the canonical provider-neutral
+// cloud.dns_record fact alongside azure_dns_record. Record names and targets
+// are fingerprinted with the redaction key and never emitted in plaintext. It
+// fails closed on missing required identity fields, invalid TTL, or a zero
+// redaction key.
+func NewCloudDNSRecordEnvelope(observation DNSRecordObservation, key marker.Key) (sdk.Fact, error) {
+	if err := validateBoundary(observation.Boundary); err != nil {
+		return sdk.Fact{}, err
+	}
+	if key.IsZero() {
+		return sdk.Fact{}, fmt.Errorf("cloud dns record observation requires a redaction key")
+	}
+	zoneID := strings.TrimSpace(observation.ZoneARMResourceID)
+	if zoneID == "" {
+		return sdk.Fact{}, fmt.Errorf("cloud dns record observation requires zone_arm_resource_id")
+	}
+	recordType := strings.ToUpper(strings.TrimSpace(observation.RecordType))
+	if recordType == "" {
+		return sdk.Fact{}, fmt.Errorf("cloud dns record observation requires record_type")
+	}
+	recordName := strings.TrimSpace(observation.RecordName)
+	if recordName == "" {
+		return sdk.Fact{}, fmt.Errorf("cloud dns record observation requires record_name")
+	}
+
+	zone, err := ParseARMIdentity(zoneID)
+	if err != nil {
+		return sdk.Fact{}, fmt.Errorf("normalize zone arm identity: %w", err)
+	}
+	targets, targetsTruncated := fingerprintDNSTargets(observation.Targets, recordType, key)
+	if _, err := nonNegativeInt32PayloadCount("cloud.dns_record target_count", len(targets)); err != nil {
+		return sdk.Fact{}, err
+	}
+	if _, err := nonNegativeInt32PayloadValue("cloud.dns_record ttl_seconds", observation.TTLSeconds); err != nil {
+		return sdk.Fact{}, err
+	}
+
+	recordNameFP := marker.String(recordName, "azure_dns_record_name", "azure_dns_record_name:"+recordType, key).Marker
+	stableKey := sdkidentity.StableID(factschema.FactKindCloudDNSRecord, map[string]any{
+		"provider":           CollectorKind,
+		"zone_normalized_id": zone.Normalized,
+		"record_type":        recordType,
+		"record_name":        recordName,
+		"source_lane":        observation.Boundary.SourceLane,
+		"tenant_id":          observation.Boundary.TenantID,
+	})
+
+	payload, err := factschema.EncodeCloudDNSRecord(cloudv1.DNSRecord{
+		Provider:               CollectorKind,
+		ZoneID:                 zoneID,
+		RecordType:             recordType,
+		AccountID:              optionalStringPtr(zone.SubscriptionID),
+		Region:                 optionalStringPtr(observation.Boundary.LocationBucket),
+		ZoneNormalizedID:       optionalStringPtr(zone.Normalized),
+		RecordNameFingerprint:  stringPtr(recordNameFP),
+		TargetFingerprints:     targets,
+		TargetCount:            int64Ptr(int64(len(targets))),
+		TargetTruncated:        &targetsTruncated,
+		TargetRedacted:         boolPtr(true),
+		TTLSeconds:             int64Ptr(observation.TTLSeconds),
+		ProviderTime:           timeStringPtr(observation.ProviderTime),
+		RedactionPolicyVersion: stringPtr(RedactionPolicyVersion),
+		CollectorInstanceID:    optionalStringPtr(observation.Boundary.CollectorInstanceID),
+	})
+	if err != nil {
+		return sdk.Fact{}, fmt.Errorf("encode cloud.dns_record payload: %w", err)
+	}
+
+	return newFact(
+		observation.Boundary,
+		factschema.FactKindCloudDNSRecord,
+		CloudDNSRecordSchemaVersion,
+		stableKey,
+		sourceRecordID(observation.SourceRecordID, zone.Normalized+"|"+recordType+"|"+recordNameFP),
 		observation.SourceURI,
 		payload,
 	), nil

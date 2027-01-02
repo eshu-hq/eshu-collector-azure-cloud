@@ -81,7 +81,7 @@ unrecognized value collapses to `unknown`:
 | `source_lane` | `resource_graph`, `resource_changes`, `arm_fallback`, `unknown` |
 | `operation` | `resources_list`, `resource_changes_list`, `arm_fallback_get`, `unknown` |
 | `status_class` | `success`, `throttled`, `error`, `unknown` |
-| `fact_kind` | `azure_cloud_resource`, `azure_cloud_relationship`, `azure_tag_observation`, `azure_identity_observation`, `azure_dns_record`, `azure_image_reference`, `azure_resource_change`, `azure_collection_warning`, `unknown` |
+| `fact_kind` | `azure_cloud_resource`, `azure_cloud_relationship`, `azure_tag_observation`, `azure_identity_observation`, `azure_dns_record`, `azure_image_reference`, `azure_resource_change`, `azure_collection_warning`, `cloud.resource`, `cloud.relationship`, `cloud.tag_observation`, `cloud.dns_record`, `cloud.warning`, `unknown` |
 | `reason` | `partial_scope`, `permission_hidden`, `result_truncated`, `throttled`, `fallback_skipped`, `fallback_capped`, `stale`, `unsupported`, `redaction`, `unknown` |
 
 Tenant IDs, subscription IDs, management group IDs, ARM resource IDs, regions,
