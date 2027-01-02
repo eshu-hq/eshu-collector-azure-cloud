@@ -60,9 +60,9 @@ claim, and `config.source`:
 | `fixture_pages` | When `live` is `false` | None (`--pages` defaults to `testdata/resources_page1.json,testdata/resources_page2.json` in local mode) | Fixture files to read instead of Azure |
 | `live` | No | `false` | Explicit opt-in to live Azure reads |
 | `redaction_key_file` | No | Empty | Path to read-only key material |
-| `limits.max_records_per_claim` | No | `10000` | Maximum facts in one claim |
+| `limits.max_records_per_claim` | No | `10000` | Maximum facts in one claim (during additive dual-emission of `azure_*` + `cloud.*` facts, plan for ~2x fact and byte headroom on large scopes or shard via `resource_type_family`/`location_bucket`) |
 | `limits.max_payload_bytes` | No | `1048576` | Maximum bytes in one fact payload |
-| `limits.max_result_bytes` | No | `16777216` | Maximum bytes in the encoded `stdout` SDK Result (`limits.max_page_bytes` is also accepted; telemetry drops before facts if telemetry pushes past the cap) |
+| `limits.max_result_bytes` | No | `16777216` | Maximum bytes in the encoded `stdout` SDK Result (`limits.max_page_bytes` is also accepted; telemetry drops before facts if telemetry pushes past the cap; plan for ~2x byte headroom during dual-emission) |
 | `limits.claim_timeout_seconds` | No | `300` | Maximum wall-clock seconds for one claim |
 
 ### Local flags
@@ -113,7 +113,8 @@ for the exact RBAC roles, `scope_kind` mapping, and custom role JSON.
 
 ## Facts emitted
 
-Mirrors `spec.emittedFacts` in [manifest.yaml](../manifest.yaml) (8 fact kinds,
+Mirrors `spec.emittedFacts` in [manifest.yaml](../manifest.yaml) (13 fact kinds:
+8 Azure-specific kinds plus 5 canonical provider-neutral `cloud.*` kinds,
 schema version `1.0.0`, `reported` confidence):
 
 | Fact kind | What you get |
@@ -126,6 +127,11 @@ schema version `1.0.0`, `reported` confidence):
 | `azure_image_reference` | A container or machine image a resource points at |
 | `azure_resource_change` | One reported change to an Azure resource |
 | `azure_collection_warning` | Part of the scope could not be read fully |
+| `cloud.resource` | Canonical provider-neutral resource emitted alongside `azure_cloud_resource` |
+| `cloud.relationship` | Canonical provider-neutral relationship emitted alongside `azure_cloud_relationship` |
+| `cloud.tag_observation` | Canonical redaction-safe tag fingerprints emitted alongside `azure_tag_observation` |
+| `cloud.dns_record` | Canonical fingerprinted DNS record emitted alongside `azure_dns_record` |
+| `cloud.warning` | Canonical collection warning emitted alongside `azure_collection_warning` |
 
 ## Architecture and trust boundary
 
@@ -160,7 +166,7 @@ schema version `1.0.0`, `reported` confidence):
 | Dependency | Version or contract | Where pinned |
 |---|---|---|
 | `github.com/eshu-hq/eshu-sdk/collector` | `v0.6.1` | [go.mod](../go.mod) |
-| `github.com/eshu-hq/eshu-sdk/factschema` | `v0.4.0` | [go.mod](../go.mod) |
+| `github.com/eshu-hq/eshu-sdk/factschema` | `v0.5.0` | [go.mod](../go.mod) |
 | `github.com/eshu-hq/eshu-sdk/otel` | `v0.1.0` | [go.mod](../go.mod) |
 | `github.com/eshu-hq/eshu-sdk/runtimecontract` | `v0.6.1` | [go.mod](../go.mod) |
 | Host protocol | `collector-sdk/v1alpha1`, `process` adapter | [manifest.yaml](../manifest.yaml) |

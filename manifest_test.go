@@ -20,8 +20,9 @@ var (
 	digestPattern = regexp.MustCompile(`@sha256:[0-9a-f]{64}$`)
 )
 
-// azureManifestKinds is the emission contract: every azure_* kind this
-// satellite emits, each with a payloadSchemaRef that names the same kind.
+// azureManifestKinds is the emission contract: every azure_* and canonical
+// cloud.* kind this satellite emits, each with a payloadSchemaRef that names
+// the same kind.
 var azureManifestKinds = []string{
 	factschema.FactKindAzureCloudResource,
 	factschema.FactKindAzureCloudRelationship,
@@ -31,6 +32,11 @@ var azureManifestKinds = []string{
 	factschema.FactKindAzureImageReference,
 	factschema.FactKindAzureResourceChange,
 	factschema.FactKindAzureCollectionWarning,
+	factschema.FactKindCloudResource,
+	factschema.FactKindCloudRelationship,
+	factschema.FactKindCloudTagObservation,
+	factschema.FactKindCloudDNSRecord,
+	factschema.FactKindCloudWarning,
 }
 
 func loadShippedManifest(t *testing.T) conformance.Manifest {

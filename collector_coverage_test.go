@@ -215,9 +215,16 @@ func TestEmitPageResourceChangesMarksUnparseableRows(t *testing.T) {
 	if result.ResourceChangeCount != 1 || result.WarningCount != 1 {
 		t.Errorf("changes = %d warnings = %d, want 1/1 (unparseable row is warning evidence)", result.ResourceChangeCount, result.WarningCount)
 	}
-	last := result.Facts[len(result.Facts)-1]
-	if last.Kind != factschema.FactKindAzureCollectionWarning || last.Payload["warning_kind"] != WarningUnsupported {
-		t.Errorf("last fact = %q/%v, want the unsupported change warning", last.Kind, last.Payload["warning_kind"])
+	if len(result.Facts) < 2 {
+		t.Fatalf("facts = %d, want at least 2 warning facts", len(result.Facts))
+	}
+	azureWarn := result.Facts[len(result.Facts)-2]
+	cloudWarn := result.Facts[len(result.Facts)-1]
+	if azureWarn.Kind != factschema.FactKindAzureCollectionWarning || azureWarn.Payload["warning_kind"] != WarningUnsupported {
+		t.Errorf("penultimate fact = %q/%v, want the azure unsupported change warning", azureWarn.Kind, azureWarn.Payload["warning_kind"])
+	}
+	if cloudWarn.Kind != factschema.FactKindCloudWarning || cloudWarn.Payload["warning_kind"] != WarningUnsupported {
+		t.Errorf("last fact = %q/%v, want the canonical cloud.warning unsupported change warning", cloudWarn.Kind, cloudWarn.Payload["warning_kind"])
 	}
 }
 

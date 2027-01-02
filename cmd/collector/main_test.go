@@ -97,8 +97,8 @@ func TestSDKStdioRoundTrip(t *testing.T) {
 	if result.State != sdk.ResultComplete {
 		t.Errorf("State = %q, want complete", result.State)
 	}
-	if len(result.Facts) != 6 {
-		t.Errorf("facts = %d, want 6 (3 resources + 2 tags + 1 relationship)", len(result.Facts))
+	if len(result.Facts) != 12 {
+		t.Errorf("facts = %d, want 12 (3 azure+cloud resources + 2 azure+cloud tags + 1 azure+cloud relationship)", len(result.Facts))
 	}
 	if result.Generation.ID != "generation-stdio-1" {
 		t.Errorf("Generation.ID = %q, want the claim generation", result.Generation.ID)

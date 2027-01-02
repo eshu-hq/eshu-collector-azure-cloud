@@ -181,18 +181,23 @@ func (c *Collector) Collect(ctx context.Context, boundary Boundary) (ScanResult,
 	}
 
 	c.metrics.RecordFactsEmitted(ctx, boundary, factschema.FactKindAzureCloudResource, result.ResourceCount)
+	c.metrics.RecordFactsEmitted(ctx, boundary, factschema.FactKindCloudResource, result.ResourceCount)
 	c.metrics.RecordFactsEmitted(ctx, boundary, factschema.FactKindAzureCollectionWarning, result.WarningCount)
+	c.metrics.RecordFactsEmitted(ctx, boundary, factschema.FactKindCloudWarning, result.WarningCount)
 	if result.TagObservationCount > 0 {
 		c.metrics.RecordFactsEmitted(ctx, boundary, factschema.FactKindAzureTagObservation, result.TagObservationCount)
+		c.metrics.RecordFactsEmitted(ctx, boundary, factschema.FactKindCloudTagObservation, result.TagObservationCount)
 	}
 	if result.RelationshipCount > 0 {
 		c.metrics.RecordFactsEmitted(ctx, boundary, factschema.FactKindAzureCloudRelationship, result.RelationshipCount)
+		c.metrics.RecordFactsEmitted(ctx, boundary, factschema.FactKindCloudRelationship, result.RelationshipCount)
 	}
 	if result.IdentityObservationCount > 0 {
 		c.metrics.RecordFactsEmitted(ctx, boundary, factschema.FactKindAzureIdentityObservation, result.IdentityObservationCount)
 	}
 	if result.DNSRecordCount > 0 {
 		c.metrics.RecordFactsEmitted(ctx, boundary, factschema.FactKindAzureDNSRecord, result.DNSRecordCount)
+		c.metrics.RecordFactsEmitted(ctx, boundary, factschema.FactKindCloudDNSRecord, result.DNSRecordCount)
 	}
 	if result.ImageReferenceCount > 0 {
 		c.metrics.RecordFactsEmitted(ctx, boundary, factschema.FactKindAzureImageReference, result.ImageReferenceCount)
@@ -248,6 +253,7 @@ func (c *Collector) collectResourceChanges(ctx context.Context, boundary Boundar
 	}
 	c.metrics.RecordFactsEmitted(ctx, boundary, factschema.FactKindAzureResourceChange, result.ResourceChangeCount)
 	c.metrics.RecordFactsEmitted(ctx, boundary, factschema.FactKindAzureCollectionWarning, result.WarningCount)
+	c.metrics.RecordFactsEmitted(ctx, boundary, factschema.FactKindCloudWarning, result.WarningCount)
 	return result, nil
 }
 
@@ -259,17 +265,14 @@ func (c *Collector) emitPageResourceChanges(
 	for _, row := range page.Changes {
 		observation, err := row.toObservation(boundary)
 		if err != nil {
-			warning, werr := NewWarningEnvelope(WarningObservation{
+			if werr := emitWarning(WarningObservation{
 				Boundary:    boundary,
 				WarningKind: WarningUnsupported,
 				Outcome:     OutcomeUnsupported,
 				Message:     fmt.Sprintf("unparseable resource change: %v", err),
-			})
-			if werr != nil {
-				return fmt.Errorf("build unsupported change warning: %w", werr)
+			}, result, "unsupported change warning"); werr != nil {
+				return werr
 			}
-			result.Facts = append(result.Facts, warning)
-			result.WarningCount++
 			continue
 		}
 		env, err := NewResourceChangeEnvelope(observation, c.redactionKey)
@@ -287,17 +290,14 @@ func (c *Collector) emitPageResources(boundary Boundary, page ResourceGraphPage,
 		identity, err := ParseARMIdentity(row.ID)
 		if err != nil {
 			// A malformed row is unsupported evidence, not a scan failure.
-			warning, werr := NewWarningEnvelope(WarningObservation{
+			if werr := emitWarning(WarningObservation{
 				Boundary:    boundary,
 				WarningKind: WarningUnsupported,
 				Outcome:     OutcomeUnsupported,
 				Message:     fmt.Sprintf("unparseable arm id: %v", err),
-			})
-			if werr != nil {
-				return fmt.Errorf("build unsupported warning: %w", werr)
+			}, result, "unsupported warning"); werr != nil {
+				return werr
 			}
-			result.Facts = append(result.Facts, warning)
-			result.WarningCount++
 			continue
 		}
 		observation := rowToObservation(boundary, row, identity)
@@ -305,29 +305,42 @@ func (c *Collector) emitPageResources(boundary Boundary, page ResourceGraphPage,
 		if err != nil {
 			return fmt.Errorf("build azure_cloud_resource fact: %w", err)
 		}
-		result.Facts = append(result.Facts, env)
+		cloudEnv, err := NewCloudResourceEnvelope(observation)
+		if err != nil {
+			return fmt.Errorf("build cloud.resource fact: %w", err)
+		}
+		result.Facts = append(result.Facts, env, cloudEnv)
 		result.ResourceCount++
 
-		// Emit a paired azure_tag_observation only when a redaction key is set
-		// and the resource carries usable tags. Without a key, tag values are
-		// never fingerprinted or carried; the resource fact still emits.
+		// Emit paired azure_tag_observation + cloud.tag_observation only when a
+		// redaction key is set and the resource carries usable tags. Without a
+		// key, tag values are never fingerprinted or carried; resource facts
+		// still emit.
 		if !c.redactionKey.IsZero() && hasUsableTag(observation.Tags) {
 			tagEnv, err := NewTagObservationEnvelope(observation, c.redactionKey)
 			if err != nil {
 				return fmt.Errorf("build azure_tag_observation fact: %w", err)
 			}
-			result.Facts = append(result.Facts, tagEnv)
+			cloudTagEnv, err := NewCloudTagObservationEnvelope(observation, c.redactionKey)
+			if err != nil {
+				return fmt.Errorf("build cloud.tag_observation fact: %w", err)
+			}
+			result.Facts = append(result.Facts, tagEnv, cloudTagEnv)
 			result.TagObservationCount++
 		}
 
-		// Emit a provenance-only managed_by relationship from the ARM owning
-		// resource reference. It needs no redaction key.
+		// Emit provenance-only managed_by relationships from the ARM owning
+		// resource reference. They need no redaction key.
 		if rel, ok := relationshipFromManagedBy(observation.Boundary, row); ok {
 			relEnv, err := NewRelationshipEnvelope(rel)
 			if err != nil {
 				return fmt.Errorf("build azure_cloud_relationship fact: %w", err)
 			}
-			result.Facts = append(result.Facts, relEnv)
+			cloudRelEnv, err := NewCloudRelationshipEnvelope(rel)
+			if err != nil {
+				return fmt.Errorf("build cloud.relationship fact: %w", err)
+			}
+			result.Facts = append(result.Facts, relEnv, cloudRelEnv)
 			result.RelationshipCount++
 		}
 
@@ -348,7 +361,11 @@ func (c *Collector) emitPageResources(boundary Boundary, page ResourceGraphPage,
 				if err != nil {
 					return fmt.Errorf("build azure_dns_record fact: %w", err)
 				}
-				result.Facts = append(result.Facts, dnsEnv)
+				cloudDNSEnv, err := NewCloudDNSRecordEnvelope(dnsObs, c.redactionKey)
+				if err != nil {
+					return fmt.Errorf("build cloud.dns_record fact: %w", err)
+				}
+				result.Facts = append(result.Facts, dnsEnv, cloudDNSEnv)
 				result.DNSRecordCount++
 			}
 			for _, imageObs := range imageReferenceObservationsFromRow(observation.Boundary, row) {
@@ -365,19 +382,13 @@ func (c *Collector) emitPageResources(boundary Boundary, page ResourceGraphPage,
 }
 
 func (c *Collector) emitTruncationWarning(boundary Boundary, result *ScanResult) error {
-	warning, err := NewWarningEnvelope(WarningObservation{
+	return emitWarning(WarningObservation{
 		Boundary:    boundary,
 		WarningKind: WarningResultTruncated,
 		Outcome:     OutcomePartial,
 		Retryable:   true,
 		Message:     "resource graph result truncated; narrow the query or page further",
-	})
-	if err != nil {
-		return fmt.Errorf("build truncation warning: %w", err)
-	}
-	result.Facts = append(result.Facts, warning)
-	result.WarningCount++
-	return nil
+	}, result, "truncation warning")
 }
 
 func (c *Collector) emitScopeWarning(ctx context.Context, boundary Boundary, result *ScanResult) error {
@@ -389,21 +400,32 @@ func (c *Collector) emitScopeWarning(ctx context.Context, boundary Boundary, res
 	if reason == "" {
 		reason = WarningPartialScope
 	}
-	warning, err := NewWarningEnvelope(WarningObservation{
+	if err := emitWarning(WarningObservation{
 		Boundary:            boundary,
 		WarningKind:         reason,
 		Outcome:             OutcomePartial,
 		Retryable:           true,
 		HiddenResourceCount: access.HiddenResourceCount,
 		Message:             access.Message,
-	})
-	if err != nil {
-		return fmt.Errorf("build partial-scope warning: %w", err)
+	}, result, "partial-scope warning"); err != nil {
+		return err
 	}
-	result.Facts = append(result.Facts, warning)
-	result.WarningCount++
 	result.Partial = true
 	c.metrics.RecordPartialScope(ctx, boundary, reason)
+	return nil
+}
+
+func emitWarning(observation WarningObservation, result *ScanResult, errContext string) error {
+	warning, err := NewWarningEnvelope(observation)
+	if err != nil {
+		return fmt.Errorf("build %s: %w", errContext, err)
+	}
+	cloudWarning, err := NewCloudWarningEnvelope(observation)
+	if err != nil {
+		return fmt.Errorf("build canonical %s: %w", errContext, err)
+	}
+	result.Facts = append(result.Facts, warning, cloudWarning)
+	result.WarningCount++
 	return nil
 }
 

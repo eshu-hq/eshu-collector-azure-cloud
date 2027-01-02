@@ -11,6 +11,7 @@ import (
 	sdk "github.com/eshu-hq/eshu-sdk/collector"
 	"github.com/eshu-hq/eshu-sdk/factschema"
 	azurev1 "github.com/eshu-hq/eshu-sdk/factschema/azure/v1"
+	cloudv1 "github.com/eshu-hq/eshu-sdk/factschema/cloud/v1"
 	sdkidentity "github.com/eshu-hq/eshu-sdk/factschema/identity"
 )
 
@@ -146,6 +147,92 @@ func NewRelationshipEnvelope(observation RelationshipObservation) (sdk.Fact, err
 		observation.Boundary,
 		factschema.FactKindAzureCloudRelationship,
 		AzureCloudRelationshipSchemaVersion,
+		stableKey,
+		sourceRecordID(observation.SourceRecordID, source.Normalized+"|"+relationshipType+"|"+target.Normalized),
+		observation.SourceURI,
+		payload,
+	), nil
+}
+
+// NewCloudRelationshipEnvelope builds the canonical provider-neutral
+// cloud.relationship fact alongside azure_cloud_relationship for one observed
+// relationship. It sets Provider to "azure", preserves both raw and normalized
+// ARM endpoints as provenance-only evidence, and derives a deterministic
+// canonical stable key.
+func NewCloudRelationshipEnvelope(observation RelationshipObservation) (sdk.Fact, error) {
+	if err := validateBoundary(observation.Boundary); err != nil {
+		return sdk.Fact{}, err
+	}
+	sourceID := strings.TrimSpace(observation.SourceARMResourceID)
+	if sourceID == "" {
+		return sdk.Fact{}, fmt.Errorf("cloud relationship observation requires source_arm_resource_id")
+	}
+	targetID := strings.TrimSpace(observation.TargetARMResourceID)
+	if targetID == "" {
+		return sdk.Fact{}, fmt.Errorf("cloud relationship observation requires target_arm_resource_id")
+	}
+	relationshipType := strings.TrimSpace(observation.RelationshipType)
+	if relationshipType == "" {
+		return sdk.Fact{}, fmt.Errorf("cloud relationship observation requires relationship_type")
+	}
+	supportState, err := normalizeRelationshipSupportState(observation.SupportState)
+	if err != nil {
+		return sdk.Fact{}, err
+	}
+
+	source, err := ParseARMIdentity(sourceID)
+	if err != nil {
+		return sdk.Fact{}, fmt.Errorf("normalize source arm identity: %w", err)
+	}
+	target, _ := ParseARMIdentity(targetID)
+
+	stableKey := sdkidentity.StableID(factschema.FactKindCloudRelationship, map[string]any{
+		"provider":             CollectorKind,
+		"source_normalized_id": source.Normalized,
+		"target_normalized_id": target.Normalized,
+		"target_raw_id":        targetID,
+		"relationship_type":    relationshipType,
+		"source_lane":          observation.Boundary.SourceLane,
+		"tenant_id":            observation.Boundary.TenantID,
+	})
+
+	attributes := map[string]any{
+		"collector_kind":            CollectorKind,
+		"tenant_id":                 observation.Boundary.TenantID,
+		"scope_kind":                observation.Boundary.ScopeKind,
+		"provider_scope_id":         observation.Boundary.ProviderScopeID,
+		"source_lane":               observation.Boundary.SourceLane,
+		"source_subscription_id":    source.SubscriptionID,
+		"source_resource_group":     source.ResourceGroup,
+		"source_provider_namespace": source.ProviderNamespace,
+		"target_subscription_id":    target.SubscriptionID,
+		"provider_time":             timeOrNil(observation.ProviderTime),
+		"redaction_policy_version":  RedactionPolicyVersion,
+	}
+	payload, err := factschema.EncodeCloudRelationship(cloudv1.Relationship{
+		Provider:                   CollectorKind,
+		RelationshipType:           relationshipType,
+		SourceResourceID:           sourceID,
+		TargetResourceID:           targetID,
+		AccountID:                  optionalStringPtr(source.SubscriptionID),
+		Region:                     optionalStringPtr(observation.Boundary.LocationBucket),
+		ServiceKind:                optionalStringPtr(source.ProviderNamespace),
+		SourceNormalizedResourceID: optionalStringPtr(source.Normalized),
+		TargetNormalizedResourceID: optionalStringPtr(target.Normalized),
+		SourceResourceType:         optionalStringPtr(source.ResourceType),
+		TargetResourceType:         optionalStringPtr(target.ResourceType),
+		SupportState:               optionalStringPtr(supportState),
+		CollectorInstanceID:        optionalStringPtr(observation.Boundary.CollectorInstanceID),
+		Attributes:                 attributes,
+	})
+	if err != nil {
+		return sdk.Fact{}, fmt.Errorf("encode cloud.relationship payload: %w", err)
+	}
+
+	return newFact(
+		observation.Boundary,
+		factschema.FactKindCloudRelationship,
+		CloudRelationshipSchemaVersion,
 		stableKey,
 		sourceRecordID(observation.SourceRecordID, source.Normalized+"|"+relationshipType+"|"+target.Normalized),
 		observation.SourceURI,

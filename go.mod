@@ -8,7 +8,7 @@ require (
 	github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/resourcegraph/armresourcegraph v0.10.0
 	github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/resources/armresources v1.2.0
 	github.com/eshu-hq/eshu-sdk/collector v0.6.1
-	github.com/eshu-hq/eshu-sdk/factschema v0.4.0
+	github.com/eshu-hq/eshu-sdk/factschema v0.5.0
 	github.com/eshu-hq/eshu-sdk/otel v0.1.0
 	github.com/eshu-hq/eshu-sdk/runtimecontract v0.6.1
 	github.com/go-logr/logr v1.4.4
