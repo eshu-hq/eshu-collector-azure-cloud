@@ -203,7 +203,7 @@ func NewCloudDNSRecordEnvelope(observation DNSRecordObservation, key marker.Key)
 		factschema.FactKindCloudDNSRecord,
 		CloudDNSRecordSchemaVersion,
 		stableKey,
-		sourceRecordID(observation.SourceRecordID, zone.Normalized+"|"+recordType+"|"+recordNameFP),
+		zone.Normalized+"|"+recordType+"|"+recordNameFP,
 		observation.SourceURI,
 		payload,
 	), nil

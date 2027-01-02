@@ -187,6 +187,7 @@ func TestCanonicalCloudDNSRecordEnvelopeRoundTripAndRedaction(t *testing.T) {
 		RecordName:        "secret-api.example.test",
 		Targets:           []string{"backend-secret.internal.test"},
 		TTLSeconds:        300,
+		SourceRecordID:    "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-dns/providers/Microsoft.Network/dnsZones/example.test/CNAME/secret-api.example.test",
 	}
 	first, err := NewCloudDNSRecordEnvelope(obs, key)
 	if err != nil {

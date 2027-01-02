@@ -1,7 +1,7 @@
 {
   "schema_version": "eshu.collector.producer_fixture_pin.v1",
   "fixture_path": "testdata/conformance/producer-fixture.json",
-  "sha256": "34632417b7cfbe884507291068ba4767f0f0d0ba90fee0d9c1b7a78d0019fe98",
+  "sha256": "cd0c6a8926e32741faf53a83c5eebf6b1b73a342a65f5dd2bbc8151eb9be4ae5",
   "fact_count": 20,
   "fact_kinds": [
     "azure_cloud_relationship",

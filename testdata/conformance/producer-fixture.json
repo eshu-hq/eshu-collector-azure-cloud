@@ -516,7 +516,7 @@
       "source_ref": {
         "fact_key": "c85f81dad22027785b5cf2c7ef505f7911c7f42c978884c07b08f1a2643b6646",
         "generation_id": "canonical-generation-593cc86ecb310247",
-        "record_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-dns/providers/Microsoft.Network/dnsZones/example.test/CNAME/api",
+        "record_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg-dns/providers/microsoft.network/dnszones/example.test|CNAME|redacted:hmac-sha256:54a99054177424319bfb3bfac1017b90ab232c6110cdff80c52044babea5029f",
         "scope_id": "azure:tenant-example-001:subscription:11111111-1111-1111-1111-111111111111:microsoft.compute:eastus:resource_graph",
         "source_system": "azure",
         "uri": "https://azure.example.test/"
